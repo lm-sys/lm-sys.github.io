@@ -1,7 +1,7 @@
 ---
 title: "Paged Experts: Serving MoE Models Larger Than Your GPU in SGLang"
-author: "Jan Schalkamp, Xiaoyu Zhang"
-date: "TBD, 2026"
+author: "Jan Schalkamp (bitside), Xiaoyu Zhang (RadixArk)"
+date: "November 30, 2026"
 previewImg: /images/blog/sglang-paged-experts/cover.png
 type: blog
 ---
@@ -245,7 +245,3 @@ Four rules, each here because breaking it once gave us a wrong number:
 - **Drop the page cache and discard warm-up** (16 ShareGPT requests). A cold expert pool reads 5–11 % low, and a full page cache once cut our throughput 2.6x without an error.
 - **Natural prompts, never tiled ones.** SGLang's `random` dataset tiles a short ShareGPT turn into a long prompt; repeated text routes to fewer experts, and paged 2k TTFT read 261–265 ms instead of 327.
 - **A ratio of two instruments is not a measurement.** A "copy defect" we chased for a while was a profiler-inflated kernel time divided by another tool's byte count; the kernel was running at link speed all along.
-
-## Acknowledgments
-
-TODO
