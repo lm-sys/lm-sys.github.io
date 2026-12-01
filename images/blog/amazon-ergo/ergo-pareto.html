@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentX throughput and interactivity</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #182523; background: #fff; font: 15px/1.4 system-ui, sans-serif; }
+  main { border: 1px solid #d4dbd9; border-radius: 12px; padding: 22px 24px 18px; max-width: 1100px; margin: auto; }
+  h1 { margin: 0; font-size: clamp(21px, 3vw, 29px); line-height: 1.15; letter-spacing: -.04em; }
+  h1 + #series { margin-top: 14px; }
+  #series { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  button { font: inherit; cursor: pointer; }
+  #series button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; font-weight: 600; color: #293531; background: white; border: 1px solid #ccd4d1; border-radius: 6px; padding: 3px 9px; }
+  #series button[aria-pressed="false"] { color: #68726f; border-style: dashed; }
+  #series button[aria-pressed="true"] { background: var(--tint); border-color: var(--color); }
+  .key { width: 17px; height: 0; border-top: 3px solid var(--color); }
+  button[aria-pressed="false"] .key { border-color: #949e9a; }
+  button:focus-visible { outline: 3px solid #245693; outline-offset: 2px; }
+  #y-label, .axis-title { font-size: 12px; font-weight: 600; color: #394a46; }
+  svg { display: block; width: 100%; height: 247px; overflow: visible; touch-action: pan-y; }
+  .tick { font: 12px system-ui, sans-serif; fill: #55645f; }
+  .grid { stroke: #e2e8e5; }
+  .base { stroke: #a6b4ae; }
+  .axis-title { text-align: center; margin: 0; }
+  .guide { stroke: #83948d; stroke-dasharray: 3 4; pointer-events: none; }
+  .point { cursor: pointer; outline: none; }
+  .point:focus-visible .halo { stroke: #162e50; stroke-width: 2.5px; }
+  .readout { margin-top: 14px; padding: 10px 14px 12px; border-radius: 7px; background: #f4f7f5; }
+  .selection { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+  #detail-title { font-weight: 650; font-size: 14px; }
+  #pin { background: white; color: #35433d; border: 1px solid #bfcbc4; border-radius: 4px; font-size: 12px; padding: 3px 7px; min-height: 26px; white-space: nowrap; }
+  dl { display: grid; grid-template-columns: repeat(4,1fr); margin: 0; gap: 6px 10px; }
+  dl div { min-width: 0; }
+  dt { color: #52615a; font-size: 12px; }
+  dd { margin: 2px 0 0; font-weight: 650; font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) {
+    main { padding: 14px 12px 12px; }
+    svg { height: 212px; }
+    #series { margin-bottom: 9px; gap: 5px; }
+    .readout { padding: 8px 10px 10px; margin-top: 10px; }
+    #series button { padding: 3px 7px; font-size: 12px; }
+    .key { width: 10px; }
+    dl { grid-template-columns: repeat(2,1fr); row-gap: 8px; }
+    .tick { font-size: 11px; }
+    dd { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>AgentX throughput and interactivity</h1>
+  <div id="series" role="group" aria-label="Visible hardware"></div>
+  <div id="y-label">Throughput (tok/s/GPU)</div>
+  <svg id="chart" role="group" aria-label="Amazon Ergo throughput versus interactivity. Select a measured point for details."></svg>
+  <p class="axis-title">Interactivity (tok/s/user)</p>
+  <div class="readout" id="readout" hidden>
+    <div class="selection"><span id="detail-title"></span><button id="pin" aria-pressed="false">Pin point</button></div>
+    <dl>
+      <div><dt>tok/s/user</dt><dd id="speed"></dd></div>
+      <div><dt>tok/s/GPU</dt><dd id="throughput"></dd></div>
+      <div><dt>Concurrency</dt><dd id="concurrency"></dd></div>
+      <div><dt>P90 TTFT (s)</dt><dd id="ttft"></dd></div>
+    </dl>
+  </div>
+  <noscript><p>Enable JavaScript to explore the chart.</p></noscript>
+</main>
+<script>
+(() => {
+  'use strict';
+  const hardware = {
+    VR200: { name: 'Vera Rubin NVL72', precision: 'MXFP4', color: '#167451', tint: '#edf7ef' },
+    GB300: { name: 'GB300 NVL72', precision: 'MXFP4', color: '#d57d2a', tint: '#fff3e5' },
+    B200: { name: 'B200', color: '#92552f', tint: '#f9f1e9' }
+  };
+  const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 10 });
+  const el = id => document.getElementById(id);
+  const chart = el('chart');
+  // LMSYS serves this asset on the same origin as the post.
+  const frame = window.frameElement;
+  if (frame) {
+    const card = document.querySelector('main');
+    new ResizeObserver(() => {
+      frame.style.height = Math.ceil(card.getBoundingClientRect().height) + 'px';
+    }).observe(card);
+  }
+  const shown = new Set(['VR200', 'GB300']);
+  // Each marker shows tokens/s/user (x), tokens/s/GPU (y), concurrency and p90 TTFT.
+  const measurements = {
+    VR200: [
+      { x: 73.9181, y: 76115, concurrency: 112, ttft_p90_s: 3.123 },
+      { x: 180.732, y: 67602.7, concurrency: 80, ttft_p90_s: 5.364 },
+      { x: 273.218, y: 52836.3, concurrency: 56, ttft_p90_s: 3.67 },
+      { x: 315.137, y: 23789.6, concurrency: 24, ttft_p90_s: 0.249 },
+      { x: 397.548, y: 8242.52, concurrency: 8, ttft_p90_s: 0.238 },
+      { x: 655.281, y: 3927.59, concurrency: 1, ttft_p90_s: 0.307 }
+    ],
+    GB300: [
+      { x: 80.6066, y: 43873.5, concurrency: 64, ttft_p90_s: 7.586 },
+      { x: 130.628, y: 34479.7, concurrency: 46, ttft_p90_s: 5.633 },
+      { x: 167.96, y: 13539.4, concurrency: 16, ttft_p90_s: 0.505 },
+      { x: 221.519, y: 7452.23, concurrency: 8, ttft_p90_s: 0.374 },
+      { x: 378.037, y: 2968.52, concurrency: 1, ttft_p90_s: 0.686 }
+    ],
+    B200: [
+      { x: 30.7377, y: 29538.8, concurrency: 64, ttft_p90_s: 3.299 },
+      { x: 83.6357, y: 24985.1, concurrency: 32, ttft_p90_s: 0.971 },
+      { x: 128.448, y: 13369.6, concurrency: 16, ttft_p90_s: 0.594 },
+      { x: 196.747, y: 7019.78, concurrency: 8, ttft_p90_s: 0.445 },
+      { x: 291.52, y: 2568.8, concurrency: 1, ttft_p90_s: 0.635 }
+    ]
+  };
+  const curves = Object.entries(measurements).map(([key, points]) => ({
+    key,
+    points: points.map(point => ({ ...point, hw: key }))
+  }));
+  let active, pinned = false, hits = [], guides = [];
+  function svg(tag, attrs, parent = chart, label) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (label !== undefined) node.textContent = label;
+    parent.append(node);
+    return node;
+  }
+  function inspect(point) {
+    active = point;
+    const hit = hits.find(h => h.point === point);
+    if (!hit) return;
+    const { x, y } = hit;
+    for (const item of hits) {
+      item.halo.setAttribute('stroke', item === hit ? hardware[point.hw].color : 'transparent');
+      item.node.setAttribute('aria-pressed', String(item === hit && pinned));
+    }
+    guides[0].setAttribute('x1', x); guides[0].setAttribute('x2', x); guides[0].setAttribute('y1', y);
+    guides[1].setAttribute('x2', x); guides[1].setAttribute('y1', y); guides[1].setAttribute('y2', y);
+    const { name, precision } = hardware[point.hw];
+    el('detail-title').textContent = precision ? name + ' · ' + precision : name;
+    el('speed').textContent = number.format(point.x);
+    el('throughput').textContent = number.format(point.y);
+    el('concurrency').textContent = number.format(point.concurrency);
+    el('ttft').textContent = number.format(point.ttft_p90_s);
+    el('pin').textContent = pinned ? 'Unpin point' : 'Pin point';
+    el('pin').setAttribute('aria-pressed', String(pinned));
+  }
+  function togglePin(point) {
+    pinned = point !== active || !pinned;
+    inspect(point);
+  }
+  function draw() {
+    const w = Math.round(chart.clientWidth), h = chart.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    chart.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    chart.replaceChildren();
+    hits = [];
+    const left = 35, right = w - 13, top = 14, bottom = h - 22;
+    const all = curves.flatMap(c => c.points);
+    const xMax = Math.ceil(Math.max(...all.map(p => p.x)) / 100) * 100;
+    const yMax = Math.ceil(Math.max(...all.map(p => p.y)) / 20000) * 20000;
+    const px = value => left + (right - left) * value / xMax;
+    const py = value => bottom - (bottom - top) * value / yMax;
+    for (let y = 0; y <= yMax; y += 20000) {
+      svg('line', {x1: left, x2: right, y1: py(y), y2: py(y), class: y === 0 ? 'base' : 'grid'});
+      svg('text', {x: left - 5, y: py(y) + 4, 'text-anchor': 'end', class: 'tick'}, chart, y ? y / 1000 + 'k' : '0');
+    }
+    const xStep = w < 430 ? 200 : 100;
+    for (let x = 0; x <= xMax; x += xStep) {
+      svg('text', {x: px(x), y: bottom + 17, 'text-anchor': 'middle', class: 'tick'}, chart, x);
+    }
+    guides = [svg('line', {y2: bottom, class:'guide'}), svg('line', {x1: left, class:'guide'})];
+    for (const {key, points} of curves.filter(c => shown.has(c.key))) {
+      const {color, name} = hardware[key];
+      const pointsPath = points.map(p => px(p.x) + ',' + py(p.y)).join(' ');
+      svg('polyline', {points: pointsPath, fill:'none', stroke:color, 'stroke-width':2.4, 'stroke-linejoin':'round', 'stroke-dasharray': key === 'GB300' ? '7 3' : key === 'B200' ? '2 3' : 'none'});
+      for (const point of points) {
+        const x = px(point.x), y = py(point.y);
+        const label = name + ', concurrency ' + point.concurrency + ', ' + point.x + ' tokens per second per user, ' + point.y + ' tokens per second per GPU, P90 time to first token ' + point.ttft_p90_s + ' seconds';
+        const node = svg('g', {class:'point', tabindex:0, role:'button', 'aria-label':label});
+        const halo = svg('circle', {cx:x, cy:y, r:7, fill:'white', 'fill-opacity':0, class:'halo', 'stroke-width':1.5}, node);
+        svg('circle', {cx:x, cy:y, r:4, fill:color, stroke:'white', 'stroke-width':1.2}, node);
+        svg('circle', {cx:x, cy:y, r:10, fill:'transparent'}, node);
+        hits.push({node, halo, point, x, y});
+        node.addEventListener('focus', () => { if (!pinned) inspect(point); });
+        node.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePin(point); }
+        });
+      }
+    }
+    inspect(shown.has(active?.hw) ? active : hits[0].point);
+  }
+  function nearest(event) {
+    const box = chart.getBoundingClientRect();
+    const x = event.clientX - box.left, y = event.clientY - box.top;
+    return hits.reduce((a, b) => Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a).point;
+  }
+  chart.addEventListener('pointermove', e => {
+    if (hits.length && !pinned && e.pointerType !== 'touch') inspect(nearest(e));
+  });
+  chart.addEventListener('click', e => { if (hits.length) togglePin(nearest(e)); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && pinned) { pinned = false; inspect(active); }
+  });
+  el('pin').addEventListener('click', () => togglePin(active));
+  function buildControls() {
+    for (const {key} of curves) {
+      const meta = hardware[key], button = document.createElement('button');
+      button.style.setProperty('--color', meta.color);
+      button.style.setProperty('--tint', meta.tint);
+      button.dataset.hw = key;
+      button.setAttribute('aria-pressed', String(shown.has(key)));
+      const swatch = document.createElement('span');
+      swatch.className = 'key';
+      swatch.style.borderTopStyle = key === 'GB300' ? 'dashed' : key === 'B200' ? 'dotted' : 'solid';
+      button.append(swatch, meta.name);
+      button.addEventListener('click', () => {
+        if (shown.has(key)) {
+          if (shown.size === 1) return;
+          shown.delete(key);
+        } else shown.add(key);
+        if (!shown.has(active.hw)) pinned = false;
+        button.setAttribute('aria-pressed', String(shown.has(key)));
+        for (const b of el('series').children) {
+          b.setAttribute('aria-disabled', String(shown.size === 1 && shown.has(b.dataset.hw)));
+        }
+        draw();
+      });
+      el('series').append(button);
+    }
+  }
+  buildControls();
+  draw();
+  el('readout').hidden = false;
+  new ResizeObserver(draw).observe(chart);
+})();
+</script>
+</body>
+</html>
