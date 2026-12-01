@@ -1,7 +1,7 @@
 ---
 title: "Paged Experts: Serving MoE Models Larger Than Your GPU in SGLang"
 author: "Jan Schalkamp (bitside), Xiaoyu Zhang (RadixArk), SGLang Team"
-date: "November 30, 2026"
+date: "December 2, 2026"
 previewImg: /images/blog/sglang-paged-experts/cover.png
 type: blog
 ---
