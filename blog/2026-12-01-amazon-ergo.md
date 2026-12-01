@@ -144,24 +144,24 @@ The shortest measured p90 time to first token was **0.374 seconds at eight concu
 
 ## Day-0 RL with Miles
 
-[Miles](https://miles.radixark.com) supports RL post-training on Ergo from day one. The Megatron trainer runs in BF16 and implements Ergo's architecture: sliding-window and global (NoPE) attention, the learned residual blend, per-expert output RMSNorm and ReLU² experts. It trains LoRA adapters on attention (`wqkv`, `wo`), the shared expert (`shared_up_proj`, `shared_down_proj`) and every routed expert (`up_proj`, `down_proj`). Colocated SGLang engines generate rollouts with the adapters served on a base whose routed experts are quantized to MXFP8 online, with routed-expert LoRA running on the MXFP8 DeepGEMM MoE path, and the adapters are synced to the engines after every step. With rollout routing replay, the trainer uses the experts the rollout engine selected. Miles parses Ergo's reasoning delimiters, so rewards score the final answer, not the reasoning trace.
+[Miles](https://miles.radixark.com) supports RL post-training on Ergo from day one. The Megatron trainer runs in BF16 and implements Ergo's architecture: sliding-window and global (NoPE) attention, the learned residual blend, per-expert output RMSNorm and ReLU² experts. It supports both full-parameter training and LoRA, with LoRA adapters on attention (`wqkv`, `wo`), the shared expert (`shared_up_proj`, `shared_down_proj`) and every routed expert (`up_proj`, `down_proj`). Colocated SGLang engines generate rollouts with the adapters served on a base whose routed experts are quantized to MXFP8 online, with routed-expert LoRA running on the MXFP8 DeepGEMM MoE path, and the adapters are synced to the engines after every step. With rollout routing replay, the trainer uses the experts the rollout engine selected. Miles parses Ergo's reasoning delimiters, so rewards score the final answer, not the reasoning trace.
 
-### Colocated LoRA RL
+### Validation
 
 We validated LoRA on DAPO-Math-17k on **16x GB300** (four 4-GPU nodes). Training and rollout share the same GPUs: the trainer offloads to host memory while the engine generates, and the engine releases its KV cache and CUDA graphs while the trainer runs.
 
-Each step samples 8 prompts × 8 responses with a 4,096-token response cap at temperature 1.0. The adapters are rank 32 (alpha 64), trained with GRPO (clip 0.2 / 0.28, no KL penalty) at a learning rate of 1e-5. After each step, only the adapters are synced to the engine. The first **80 GRPO steps** ran at about 6 minutes per step, including an AIME evaluation every 10 steps.
+Each step samples 8 prompts × 8 responses with a 4,096-token response cap at temperature 1.0. The adapters are rank 32 (alpha 64), trained with GRPO (clip 0.2 / 0.28, no KL penalty) at a learning rate of 1e-5. After each step, only the adapters are synced to the engine. The run completed **100 GRPO steps** at about 6 minutes per step, including an AIME evaluation every 10 steps.
 
-- **Reward:** the 10-step average rose from **0.45 to 0.63**.
-- **Truncation:** the share of responses that hit the response cap fell from **54% to 33%** (10-step averages). The policy learned to finish its reasoning within the budget.
-- **AIME 2024:** pass@1 with one sample per problem and the same response cap rose from **23.3%** at step 0 to **33.3%** at steps 59 and 69, over 30 problems.
-- **Train–rollout mismatch:** the train–rollout KL stayed flat between **0.0016 and 0.0025** (10-step average 0.0022 at the start, 0.0021 at the end).
+- **Reward:** the 10-step average rose from **0.45 to 0.68**.
+- **Truncation:** the share of responses that hit the response cap fell from **54% to 22%** (10-step averages). The policy learned to finish its reasoning within the budget.
+- **AIME 2024:** pass@1 with one sample per problem and the same response cap rose from **23.3%** at step 0 to **43.3%** at step 99, over 30 problems.
+- **Train–rollout mismatch:** the train–rollout KL stayed flat between **0.0016 and 0.0025** (10-step average 0.0022 at both the start and the end).
 
 <div style="display: flex; gap: 16px; justify-content: center; align-items: flex-start; margin: 24px 0;">
-  <img style="display: block; flex: 1 1 0; min-width: 0; width: 100%; height: auto; margin: 0;" src="/images/blog/amazon-ergo/ergo-routed-lora-r3-raw-reward.png" alt="Rollout raw reward over GRPO steps 0-79, 10-step average rising from 0.45 to 0.63" />
-  <img style="display: block; flex: 1 1 0; min-width: 0; width: 100%; height: auto; margin: 0;" src="/images/blog/amazon-ergo/ergo-routed-lora-r3-train-rollout-kl.png" alt="Train-rollout KL over GRPO steps 0-79, flat between 0.0016 and 0.0025" />
+  <img style="display: block; flex: 1 1 0; min-width: 0; width: 100%; height: auto; margin: 0;" src="/images/blog/amazon-ergo/ergo-routed-lora-r3-100-raw-reward.png" alt="Rollout raw reward over 100 GRPO steps, 10-step average rising from 0.45 to 0.68" />
+  <img style="display: block; flex: 1 1 0; min-width: 0; width: 100%; height: auto; margin: 0;" src="/images/blog/amazon-ergo/ergo-routed-lora-r3-100-train-rollout-kl.png" alt="Train-rollout KL over 100 GRPO steps, flat between 0.0016 and 0.0025" />
 </div>
-<p align="center"><em>Ergo LoRA on DAPO-Math-17k, 16x GB300, steps 0–79: rollout reward (left) and train–rollout KL (right). Light lines are raw values; dark lines are exponential moving averages (smoothing 0.9).</em></p>
+<p align="center"><em>Ergo LoRA on DAPO-Math-17k, 16x GB300, 100 GRPO steps: rollout reward (left) and train–rollout KL (right). Light lines are raw values; dark lines are exponential moving averages (smoothing 0.9).</em></p>
 
 The recipe, checkpoint conversion and launch commands are in the [Miles docs](https://miles.radixark.com/docs/models/amazon/ergo).
 
@@ -195,7 +195,6 @@ See the [SGLang Cookbook](https://docs.sglang.io/cookbook/autoregressive/Amazon/
 - **Low latency:** more megakernel work for low-concurrency decode on Blackwell and Vera Rubin.
 - **Disaggregated serving:** prefill-decode disaggregation with NVIDIA Dynamo.
 - **B300:** AgentX results with the new draft model.
-- **RL:** full-parameter and mixed-precision RL recipes in Miles.
 
 Try Ergo on SGLang today, and share feedback on Slack.
 
