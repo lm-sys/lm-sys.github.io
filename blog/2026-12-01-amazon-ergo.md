@@ -157,10 +157,10 @@ Each step samples 8 prompts × 8 responses with a 4,096-token response cap at te
 - **AIME 2024:** pass@1 with one sample per problem and the same response cap rose from **23.3%** at step 0 to **33.3%** at steps 59 and 69, over 30 problems.
 - **Train–rollout mismatch:** the train–rollout KL stayed flat between **0.0016 and 0.0025** (10-step average 0.0022 at the start, 0.0021 at the end).
 
-<p align="center">
-  <img src="/images/blog/amazon-ergo/ergo-routed-lora-r3-raw-reward.png" width="49%" alt="Rollout raw reward over GRPO steps 0-79, 10-step average rising from 0.45 to 0.63" />
-  <img src="/images/blog/amazon-ergo/ergo-routed-lora-r3-train-rollout-kl.png" width="49%" alt="Train-rollout KL over GRPO steps 0-79, flat between 0.0016 and 0.0025" />
-</p>
+<div style="display: flex; gap: 16px; justify-content: center; align-items: flex-start; margin: 24px 0;">
+  <img style="display: block; flex: 1 1 0; min-width: 0; width: 100%; height: auto; margin: 0;" src="/images/blog/amazon-ergo/ergo-routed-lora-r3-raw-reward.png" alt="Rollout raw reward over GRPO steps 0-79, 10-step average rising from 0.45 to 0.63" />
+  <img style="display: block; flex: 1 1 0; min-width: 0; width: 100%; height: auto; margin: 0;" src="/images/blog/amazon-ergo/ergo-routed-lora-r3-train-rollout-kl.png" alt="Train-rollout KL over GRPO steps 0-79, flat between 0.0016 and 0.0025" />
+</div>
 <p align="center"><em>Ergo LoRA on DAPO-Math-17k, 16x GB300, steps 0–79: rollout reward (left) and train–rollout KL (right). Light lines are raw values; dark lines are exponential moving averages (smoothing 0.9).</em></p>
 
 The recipe, checkpoint conversion and launch commands are in the [Miles docs](https://miles.radixark.com/docs/models/amazon/ergo).
