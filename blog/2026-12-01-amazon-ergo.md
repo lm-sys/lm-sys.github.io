@@ -84,7 +84,7 @@ The [SGLang Cookbook](https://docs.sglang.io/cookbook/autoregressive/Amazon/Ergo
 
 ## Optimizing for NVIDIA Blackwell
 
-NVIDIA GB300 is the reference platform for Ergo, and NVIDIA and RadixArk engineers tuned the GB300, B300 and B200 paths together for launch.
+NVIDIA GPUs are the reference platform for open-weights Ergo, and NVIDIA and the SGLang team tuned the GB300, B300 and B200 paths together for launch.
 
 Most of the launch tuning went into GB300, which the cookbook recipes target.
 
