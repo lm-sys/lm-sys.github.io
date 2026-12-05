@@ -8,8 +8,6 @@ type: blog
 
 <!-- TODO: individual names per organization -->
 
-<p style="border: 1px solid #d97706; background: #fffbeb; color: #92400e; border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.9rem;"><strong>Pre-print draft:</strong> partner review pending. Not for external distribution.</p>
-
 ## Highlights
 
 Generative retrieval (GR) is now part of mainstream SGLang: a language model generates catalog IDs with wide, catalog-constrained beam search, on the same server teams already run for chat and scoring. Most of the optimizations in this post ship in [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0). Built upstream over the past year, it brings:
