@@ -196,7 +196,7 @@ If you run generative retrieval or recommendation in production, open an issue o
 
 ## Acknowledgements
 
-We thank cswuyg at Tencent for the beam search design this work builds on. We thank Liangsheng Yin at RadixArk for landing beam search in SGLang and shepherding every change since. We thank Xinyu Liu, Junyi Qiu, Yulu Liu(Intern), Bin Chai and Alex Liu of NVIDIA DevTech APAC team for discussing and contributing GPU optimizations to SGLang. At LinkedIn, the work was led by Vedant Jhaveri, Arashpreet Singh Mor, Satyam Kumar, Alex Tsun, Qing Lan, Shaunak Mishra, and Sriram Vasudevan.
+We thank cswuyg at Tencent for the beam search design this work builds on. We thank Liangsheng Yin at RadixArk for landing beam search in SGLang and shepherding every change since. We thank Xinyu Liu, Junyi Qiu, Yulu Liu(Intern), Bin Chai and Alex Liu of NVIDIA DevTech APAC team for discussing and contributing GPU optimizations to SGLang. At LinkedIn, the work was led by Vedant Jhaveri, Arashpreet Singh Mor, Satyam Kumar, Alex Tsun, Qing Lan, Shaunak Mishra, Sriram Vasudevan, Chunnan Yao, Fedor Borisyuk, and Shirisha Singh.
 
 We also thank the community contributors: laixinn, LingZ315, chenxb002, ishandhanani, yych0745, joshuuuasu, davidliuk, deep1blue, apex-mochen, geoffreyQiu, wangwu-30, kjuuii, GEJXD, and Haoyang Ping (Peking University).
 
