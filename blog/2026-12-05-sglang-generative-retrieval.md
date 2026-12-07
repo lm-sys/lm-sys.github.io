@@ -8,32 +8,32 @@ type: blog
 
 <!-- TODO: individual names per organization -->
 
-## Highlights
+## Highlights:
 
-Generative retrieval (GR) is now part of mainstream SGLang: a language model generates catalog IDs with wide, catalog-constrained beam search, on the same server teams already run for chat and scoring. Most of the optimizations in this post ship in [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0). Built upstream over the past year, it brings:
+Generative retrieval (GR) is now part of core SGLang. It uses a language model to generate catalog IDs with wide, catalog-constrained beam search, on the same server teams already run for chat and scoring. Most of the optimizations in this post ship in [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0):
 
-- **More load per GPU at the same latency.** On one H200 at a 1.2 s p95 target, measured on the build in our paper [[1]](https://arxiv.org/abs/2611.22309), LinkedIn's qualification retrieval goes from 3 to **28 QPS** and Hiring Assistant sourcing from 6 to **24 QPS**: the same load on 11%–25% of the inference GPUs.
-- **A request parameter, not a fork.** Beam search is switched on per request with `beam_width` on SGLang's native HTTP and Python APIs, served alongside chat and scoring traffic. Catalog constraints add one file shipped with the model.
+- **More load per GPU at the same latency.** On one H200 at a 1.2 s p95 target, measured on the build in our paper [[1]](https://arxiv.org/abs/2611.22309), LinkedIn's qualification retrieval goes from 3 to **28 QPS** and Hiring Assistant sourcing from 6 to **24 QPS**. That is the same load on 11% to 25% of the inference GPUs.
+- **Beam search is now a request parameter.** Set `beam_width` on SGLang's native HTTP and Python APIs, and it runs alongside chat and scoring traffic. Catalog constraints add one file shipped with the model.
 - **The catalog lives inside the model.** Trie-Head, a model-native output head, keeps decoding on valid catalog IDs while preserving full-vocabulary scores, with no Python callbacks and no retraining.
-- **Read the prompt once, not once per beam.** Shared-context attention reuses a request's prompt across tiles of up to 128 beams.
-- **Lower launch overhead for beam decoding** Sync-free beam decoding launch lowers mean latency by 12.2%–22.5% on an RTX PRO 6000. Beam CUDA graphs, arriving in the next release, lower mean latency by up to **66.9%** on a B300 (0.6B model, one request in flight) and produce results bit-identical to eager decoding. In a separate [OneRec-1.7B benchmark](#onerec-latency-across-four-gpus) without catalog constraints, the in-review SGLang build showed **1.7–5.7× speedups on L20** and **1.9–4.7× on H20** over earlier published SGLang results, measured using whole-batch P99 latency.
+- **Shared-context attention** now reads a request's prompt once per tile of up to 128 beams, not once per beam.
+- **Lower launch overhead for beam decoding.** NVIDIA's sync-free launch reduces mean latency by 12.2% to 22.5% on an RTX PRO 6000. Beam CUDA graphs, arriving in the next release, reduce mean latency by up to **66.9%** on a B300 (0.6B model, one request in flight) and produce results bit-identical to eager decoding. In a separate [OneRec-1.7B benchmark](#onerec-latency-across-four-gpus) without catalog constraints, the in-review SGLang build showed **1.7–5.7× speedups on L20** and **1.9–4.7× on H20** over earlier published SGLang results, measured using whole-batch P99 latency.
 
 ## What Is Generative Retrieval?
 
-A recruiter types what they are looking for: a senior backend engineer with distributed-systems depth, Kubernetes experience, and a preference for Austin. Behind the search box, a model has well under a second to turn that intent into a pool of a few thousand candidates worth reviewing. Each candidate must be a real member of the catalog, and none may be invented.
+Imagine the scenario where the recruiter types what they are looking for: a senior backend engineer with distributed-systems depth, Kubernetes experience, and a preference for Austin. Behind the search box, a model has well under a second to turn that intent into a pool of a few thousand candidates worth reviewing. Each candidate must be a real member of the catalog, and none may be invented.
 
 Some of those engineers list Kubernetes as a skill. Others describe the clusters they've built and operated. Hiring Assistant draws on several retrieval methods, including keyword and embedding search, to find potential matches. It combines the ranked results from these sources and reranks the pool before the recruiter sees it.
 
 A common way to run embedding search is with a **two-tower model**. One encoder turns profiles into vectors ahead of time. When the recruiter searches, the other encodes the request. An **approximate nearest-neighbor (ANN)** index finds nearby vectors and returns their **item IDs** so the system can look up the corresponding profiles. Each profile gets one similarity score, so a senior engineer with deep Kubernetes experience can score highly even if they live outside Austin.
 
-Generative retrieval takes a different route. Every catalog entry gets a **semantic ID (SID)**, a short sequence of codes such as `(17, 4, 9)`, each drawn from a small codebook. Related entries share prefixes, and the model *generates* IDs one code at a time, conditioned on the whole request. GR becomes a complementary candidate source; downstream ranking and human review still decide what users see.
+Generative retrieval gives every catalog entry a **semantic ID (SID)**, a short sequence of codes such as `(17, 4, 9)`, each drawn from a small codebook. Related entries share prefixes, and the model *generates* IDs one code at a time, conditioned on the whole request. GR is a complementary candidate source; downstream ranking and human review still decide what users see.
 
-Two things make this a serving problem rather than a modeling one. First, most code combinations name nothing, so the valid IDs form a **trie** and decoding must never leave it. Second, a candidate pool needs many IDs, so the engine runs **beam search**, keeping the best B partial IDs at each step. In the LinkedIn workloads below, B is 1,800 to 2,000.
+Serving it is hard for two reasons. First, most code combinations name nothing, so the valid IDs form a **trie** and decoding must never leave it. Second, a candidate pool needs many IDs, so the engine runs **beam search**, keeping the best B partial IDs at each step. In the LinkedIn workloads below, B is 1,800 to 2,000.
 
 <img src="/images/blog/sglang-generative-retrieval/fig1-gr-overview.png" alt="Generative retrieval in one picture: a hiring-intent request goes through a GR decoder model, and a beam of width 4 expands through a three-level SID trie, pruning prefixes with no catalog entry and resolving finished SIDs to catalog entries" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
-<p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 1.</strong> The beam frontier expands through a three-level SID trie. Prefixes with no catalog entry are pruned, and finished SIDs resolve to items.<br><strong>What to notice:</strong> decoding is only three steps deep but very wide, and validity is checked at every step.</p>
+<p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 1.</strong> The beam frontier expands through a three-level SID trie. Prefixes with no catalog entry are pruned, and finished SIDs resolve to items. Decoding is only three steps deep but very wide, and validity is checked at every step.</p>
 
-The result looks nothing like chat: a long prompt, three decode steps, and thousands of sequences per request. Two costs dominate. The model scores the entire vocabulary for every beam, only for a constraint check to discard almost all of it. And every beam re-reads the same prompt, though beams differ by a token or two. SGLang's GR stack exists to remove that repeated work.
+The result looks nothing like chat: a long prompt, three decode steps, and thousands of sequences per request. Two costs dominate. The model scores the entire vocabulary for every beam, only for a constraint check to discard almost all of it. And every beam re-reads the same prompt, though beams differ by a token or two. SGLang's GR stack removes that repeated work.
 
 ### GR at LinkedIn and beyond
 
@@ -52,30 +52,30 @@ The same shape fits far beyond hiring: articles and videos for a news or media f
 
 Teams that adopt GR often end up with a fork or a single-model engine. We wanted the opposite: GR as an ordinary feature of a server teams already run.
 
-- **Simple.** Beam search is one sampling parameter, `beam_width`, on the native `/generate` HTTP API or the Python `sgl.Engine`; catalog constraints add a trie file and one config flag. Ranked IDs and per-sequence scores come back in `meta_info.beam_results`.
-- **Flexible.** Any Hugging Face causal LM whose vocabulary includes SID tokens. The trie is optional, the width is set per request (tested at up to 5,000 beams), and beam, chat, and scoring requests share one server.
-- **Extensible.** The catalog is a documented tensor file that ships with the model, fast paths are switched by flags, and constraints a trie cannot express can still use a custom logit processor.
-- **Fast and quality-preserving.** Several times the load per GPU (see [Results](#results-49-the-load-at-the-same-latency)), with full-vocabulary scores kept by default.
-- **Part of mainstream SGLang.** Beam search, Trie-Head, and shared-context attention ship in [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0), not a fork, so GR users inherit every release, hardware enablement, and CI run.
+**Using it is simple.** Beam search is one sampling parameter, `beam_width`, on the native `/generate` HTTP API or the Python `sgl.Engine`; catalog constraints add a trie file and one config flag. Ranked IDs and per-sequence scores come back in `meta_info.beam_results`.
 
-That leaves several ways in. Run SGLang as your **retrieval service** and call `/generate`. Keep your existing inference engine for chat or ranking and add SGLang **alongside it** as a retrieval sidecar; GR returns a list of IDs, so nothing downstream changes. Use `sgl.Engine` for **offline batch** jobs such as qualification labeling. Or consolidate: LinkedIn's next stage, LLM ranking with JEV-like decision models that score candidates, already runs on SGLang's Score API [[2]](https://lmsys.org/blog/2026-09-25-sglang-decision-models/).
+**It is flexible and extensible.** Any Hugging Face causal LM whose vocabulary includes SID tokens works. The trie is optional, the width is set per request (tested at up to 5,000 beams), and beam, chat, and scoring requests share one server. The catalog is a documented tensor file that ships with the model, fast paths are switched by flags, and constraints a trie can't express can still use a custom logit processor.
+
+**It is also performant, and it is part of mainstream SGLang.** You get several times the load per GPU (see [Results](#results-49-the-load-at-the-same-latency) below) with full-vocabulary scores kept by default. Beam search, Trie-Head, and shared-context attention ship in [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0), not a fork, so GR users inherit every release, hardware enablement, and CI run.
+
+There are a few ways to adopt it. Run SGLang as your **retrieval service** and call `/generate`. Keep your existing inference engine for chat or ranking and add SGLang **alongside it** as a retrieval sidecar; GR returns a list of IDs, so nothing downstream changes. Use `sgl.Engine` for **offline batch** jobs such as qualification labeling. Or consolidate: LinkedIn's next stage, LLM ranking with JEV-like decision models that score candidates, already runs on SGLang's Score API [[2]](https://lmsys.org/blog/2026-09-25-sglang-decision-models/).
 
 ## Results: 4–9× the Load at the Same Latency
 
-Our paper [[1]](https://arxiv.org/abs/2611.22309) replays both LinkedIn workloads on one H200 against SGLang 0.5.19 beam search with a Python custom logit processor (CLP), the usual way to constrain decoding, with the model and checkpoint unchanged. Capacity is the highest offered load at which the mean per-run p95 latency stays within 1.2 s and at least 98% of requests complete. These numbers come from the paper's build of Trie-Head and shared-context attention, before NVIDIA's sync-free launch and CUDA-graph work landed.
+Our paper [[1]](https://arxiv.org/abs/2611.22309) replays both LinkedIn workloads on one H200 against SGLang 0.5.19 beam search with a Python custom logit processor (CLP), the usual way to constrain decoding. The model and checkpoint are unchanged. Capacity is the highest offered load at which the mean per-run p95 latency stays within 1.2 s and at least 98% of requests complete. These numbers come from the paper's build of Trie-Head and shared-context attention, before NVIDIA's sync-free launch and CUDA-graph work landed.
 
 <img src="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.png" alt="LinkedIn workloads on one H200: closed-loop throughput at concurrency 1 to 32 and open-loop p95 latency against offered load, for qualification retrieval and Hiring Assistant sourcing, comparing SGLang 0.5.19 beam search plus a Python CLP with Trie-Head plus shared-context attention" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 2.</strong> LinkedIn production replays on the paper's build. Left: completed QPS at concurrency 1 to 32. Right: mean per-run p95 latency against offered load (log scale); a load passes when p95 stays within 1.2 s and at least 98% of requests complete. The highest passing load is ringed. B is beam width; C is codes per codebook.<br><strong>What to notice:</strong> capacity within the objective rises from 3 to 28 QPS (qualification retrieval) and 6 to 24 QPS (Hiring Assistant).</p>
 
-The two mechanisms explained [below](#how-the-wide-beam-path-works) reinforce each other: on qualification retrieval, Trie-Head alone gives 1.21×, shared-context attention 2.52×, and both 4.23× in closed-loop throughput at concurrency 4. The rows come from different builds in the paper, so they are not a strict ablation.
+The two mechanisms explained [below](#how-the-wide-beam-path-works) work together. On qualification retrieval, Trie-Head alone gives 1.21×, shared-context attention 2.52×, and both 4.23× in closed-loop throughput at concurrency 4. These rows come from different builds in the paper, so they aren't a strict ablation.
 
 ### What it means for cost
 
-Capacity at a fixed latency target translates directly into GPUs. Serving the same Hiring Assistant load takes about 25% of the inference GPUs, and qualification retrieval about 11%. For offline labeling, closed-loop gains cut inference GPU-hours to 18–28% of the baseline. These are inference-only estimates, not measured production savings: tokenization, ID resolution, and other CPU work do not shrink with GPU time.
+Capacity at a fixed latency target maps directly to GPUs. Serving the same Hiring Assistant load takes about 25% of the inference GPUs, and qualification retrieval about 11%. For offline labeling, closed-loop gains cut inference GPU-hours to 18–28% of the baseline. These are inference-only estimates, not measured production savings: tokenization, ID resolution, and other CPU work don't shrink with GPU time.
 
 ### OneRec latency across four GPUs
 
-Speedups also show up on a public model. On OneRec-1.7B [[5]](https://arxiv.org/abs/2502.18965), without catalog constraints, we compared earlier publicly reported SGLang latencies with runs of NVIDIA's trie-free selection branch, still in review, on H20, RTX PRO 6000, A100, and L20, at 1,024 input tokens, 128 or 256 beams, and batches of 1, 4, or 8. This is whole-batch P99, not the production p95 above, and builds and some settings differ, so read it as an end-to-end upgrade rather than one isolated optimization.
+The speedups show up on a public model too. On OneRec-1.7B [[5]](https://arxiv.org/abs/2502.18965), without catalog constraints, we compared earlier publicly reported SGLang latencies with runs of NVIDIA's trie-free selection branch, still in review, on H20, RTX PRO 6000, A100, and L20, at 1,024 input tokens, 128 or 256 beams, and batches of 1, 4, or 8. This is whole-batch P99, not the production p95 above, and builds and some settings differ, so treat it as an end-to-end upgrade, not a measure of any single optimization.
 
 <img src="/images/blog/sglang-generative-retrieval/fig3-onerec-latency.png" alt="OneRec-1.7B whole-batch P99 latency, old versus new SGLang, on H20, RTX PRO 6000, A100 and L20 at batch sizes 1, 4 and 8 with 128 or 256 beams" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 3.</strong> Whole-batch P99 at matched GPU, batch size and beam width; orange is old, blue is new, and panel axes scale independently. Builds and some settings differ, so this is an end-to-end comparison, not a same-build ablation.<br><strong>What to notice:</strong> new SGLang is 1.43–6.58× faster across all 24 pairs.</p>
@@ -111,11 +111,11 @@ Shared-context attention applies the shared-prefix idea of prior work such as Hy
 <img src="/images/blog/sglang-generative-retrieval/fig6-shared-context-attention.png" alt="Shared-context attention: the shared prompt K/V is streamed once per 128-beam tile, each beam's private tail is read separately, and the two softmax states are merged exactly" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 6.</strong> Shared-context attention streams the prompt once per tile of beams, reads each beam's short private tail separately, and merges the two softmax states. Row-wise attention, the starting point, streams the whole prompt to every beam.<br><strong>What to notice:</strong> at B = 2,000, prompt reads per step drop from 2,000 to 16.</p>
 
-## Lower launch overhead for beam decoding 
+## Lower launch overhead for beam decoding
 
 With the math fixed, a new bottleneck appeared: on an RTX PRO 6000, the GPU sat idle for 69% of a 256-beam request while the host launched kernels, synchronized, and collected garbage. Xinyu Liu of NVIDIA DevTech APAC brought sync-free launch and beam decode CUDA graphs to SGLang.
 
-First, the beam decoding path stopped waiting on the host: inputs uploaded without blocking, unneccessary ops skipped for pure beam batches, so the beam selection starts GPU work almost immediately and host moves to preparing the next step. Next, beam decode steps became CUDA graphs that replay bit-identically to eager decoding. Both merged just after the v1.0 release branch was cut, so they ship in the next SGLang release. Follow-ups in review extend replay to mixed beam widths and speed up selection when there is no trie, cutting batch latency by 8.9%–15.3% for OneRec-1.7B at 256 beams on an RTX PRO 6000.
+First, the beam decoding path stopped waiting on the host. Inputs upload without blocking and unnecessary ops are skipped for pure beam batches, so beam selection starts GPU work almost immediately while the host prepares the next step. Next, beam decode steps became CUDA graphs that replay bit-identically to eager decoding. Both merged just after the v1.0 release branch was cut, so they ship in the next SGLang release. Follow-ups in review extend replay to mixed beam widths and speed up selection when there is no trie, cutting batch latency by 8.9%–15.3% for OneRec-1.7B at 256 beams on an RTX PRO 6000.
 
 <img src="/images/blog/sglang-generative-retrieval/fig7-cuda-graphs.png" alt="From GPU bubbles to graph replay: CPU and GPU lanes for one beam request, with four measurement cards for eager decode, sync-free launch, beam decode CUDA graphs, and graphs for any mix of widths" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 7.</strong> CPU and GPU lanes in the final stage: with variable-width graphs (in review), every decode step, including mixed-width batches, is one graph replay. It builds on three earlier stages: eager decoding, where the host launches every kernel and the GPU waits; sync-free launch; and fixed-width beam CUDA graphs.<br><strong>What to notice:</strong> each stage is labeled with its own setup; stages are not multiplicative.</p>
@@ -180,12 +180,12 @@ Nearly 20 contributors have opened beam-search pull requests, from scheduler fix
 
 ## What's Next and How to Contribute
 
-GR serving in SGLang is young, and the next steps are well defined. Here is where help matters most, in our proposed order:
+GR serving in SGLang is still nascent. Below tracks the remaining work where your contribution would matter the most:
 
 | Priority | Work item | Why it matters |
 | --- | --- | --- |
 | **P0** | Tensor-parallel Trie-Head and distributed selection (in review) | Serves larger GR models and vocabularies across GPUs. |
-| **P0** | Add opt-in RecSys mode for catalog-constrained SID beam search with paged KV | Add a RecSys switch, to optionally restrict SID beam expansion to valid catalog prefixes, and to support beam search with larger KV pages with per-request beamKV buffers released upon search completion. |
+| **P0** | Opt-in RecSys mode for catalog-constrained SID beam search with paged KV | An opt-in switch restricts SID beam expansion to valid catalog prefixes, and beam search supports larger KV pages, releasing per-request beam KV buffers when the search completes. |
 | **P0** | Beam search with speculative decoding, prefill-decode disaggregation, and data-parallel attention | Lets GR run on the same deployment topologies as chat. |
 | **P1** | Richer constraints: variable-depth IDs, per-request eligibility or freshness | Lifts the fixed-depth limit and filters during generation instead of after it. |
 | **P1** | Beam search on the OpenAI-compatible API | Lets existing OpenAI SDK clients adopt GR without the native API. |
@@ -196,7 +196,11 @@ If you run generative retrieval or recommendation in production, open an issue o
 
 ## Acknowledgements
 
-We thank cswuyg at Tencent for the beam search design this work builds on. We thank Liangsheng Yin at RadixArk for landing beam search in SGLang and shepherding every change since. We thank Xinyu Liu, Junyi Qiu, Yulu Liu(Intern), Bin Chai and Alex Liu of NVIDIA DevTech APAC team for discussing and contributing GPU optimizations to SGLang. At LinkedIn, the work was led by Vedant Jhaveri, Arashpreet Singh Mor, Satyam Kumar, Alex Tsun, Qing Lan, Shaunak Mishra, Sriram Vasudevan, Chunnan Yao, Fedor Borisyuk, and Shirisha Singh.
+We thank cswuyg from Tencent, whose beam search design this work builds on, and Liangsheng Yin from RadixArk, who landed beam search in SGLang and has shepherded every change since.
+
+At LinkedIn, the work was led by Vedant Jhaveri, Arashpreet Singh Mor, Satyam Kumar, Alex Tsun, Qing Lan, Shaunak Mishra, Sriram Vasudevan, Chunnan Yao, Fedor Borisyuk, and Shirisha Singh.
+
+From NVIDIA's DevTech APAC team, we thank Xinyu Liu, Junyi Qiu, Yulu Liu (intern), Bin Chai, and Alex Liu for the many discussions and GPU optimizations they contributed to SGLang, and Lomis Chen for relevant product, positioning, and alignment support.
 
 We also thank the community contributors: laixinn, LingZ315, chenxb002, ishandhanani, yych0745, joshuuuasu, davidliuk, deep1blue, apex-mochen, geoffreyQiu, wangwu-30, kjuuii, GEJXD, and Haoyang Ping (Peking University).
 
