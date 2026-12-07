@@ -10,10 +10,11 @@ import Head from 'next/head';
 
 export default function Post({ frontmatter, content, slug }) {
   useEffect(() => {
-    // Check if MathJax object is available
-    if (window.MathJax) {
-      // Typeset / reprocess the math content
-      window.MathJax.typesetPromise();
+    const mathJax = window.MathJax;
+    if (typeof mathJax?.typesetPromise === "function") {
+      mathJax.typesetPromise().catch((error) => {
+        console.error("MathJax could not typeset the blog post:", error);
+      });
     }
   }, [content]);
   

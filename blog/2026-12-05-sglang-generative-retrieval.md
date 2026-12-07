@@ -30,7 +30,10 @@ Generative retrieval gives every catalog entry a **semantic ID (SID)**, a short 
 
 Serving it is hard for two reasons. First, most code combinations name nothing, so the valid IDs form a **trie** and decoding must never leave it. Second, a candidate pool needs many IDs, so the engine runs **beam search**, keeping the best B partial IDs at each step. In the LinkedIn workloads below, B is 1,800 to 2,000.
 
-<img src="/images/blog/sglang-generative-retrieval/fig1-gr-overview.png" alt="Generative retrieval in one picture: a hiring-intent request goes through a GR decoder model, and a beam of width 4 expands through a three-level SID trie, pruning prefixes with no catalog entry and resolving finished SIDs to catalog entries" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
+<picture>
+  <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig1-gr-overview.png">
+  <img id="retrieval-animation" src="/images/blog/sglang-generative-retrieval/fig1-gr-overview.gif" alt="Generative retrieval in one picture: a hiring-intent request goes through a GR decoder model, and a beam of width 4 expands through a three-level SID trie, pruning prefixes with no catalog entry and resolving finished SIDs to catalog entries" width="960" height="498" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0; scroll-margin-top: 5rem;" />
+</picture>
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 1.</strong> The beam frontier expands through a three-level SID trie. Prefixes with no catalog entry are pruned, and finished SIDs resolve to items. Decoding is only three steps deep but very wide, and validity is checked at every step.</p>
 
 The result looks nothing like chat: a long prompt, three decode steps, and thousands of sequences per request. Two costs dominate. The model scores the entire vocabulary for every beam, only for a constraint check to discard almost all of it. And every beam re-reads the same prompt, though beams differ by a token or two. SGLang's GR stack removes that repeated work.
@@ -67,6 +70,14 @@ Our paper [[1]](https://arxiv.org/abs/2611.22309) replays both LinkedIn workload
 <img src="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.png" alt="LinkedIn workloads on one H200: closed-loop throughput at concurrency 1 to 32 and open-loop p95 latency against offered load, for qualification retrieval and Hiring Assistant sourcing, comparing SGLang 0.5.19 beam search plus a Python CLP with Trie-Head plus shared-context attention" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 2.</strong> LinkedIn production replays on the paper's build. Left: completed QPS at concurrency 1 to 32. Right: mean per-run p95 latency against offered load (log scale); a load passes when p95 stays within 1.2 s and at least 98% of requests complete. The highest passing load is ringed. B is beam width; C is codes per codebook.<br><strong>What to notice:</strong> capacity within the objective rises from 3 to 28 QPS (qualification retrieval) and 6 to 24 QPS (Hiring Assistant).</p>
 
+<details id="capacity-animation" style="scroll-margin-top: 5rem;">
+  <summary>Show the original open-loop capacity animation</summary>
+  <picture>
+    <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.png">
+    <img id="capacity-animation-image" src="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.gif" alt="Animated open-loop p95 curves for both LinkedIn workloads: the highest passing offered load rises from 3 to 28 QPS for qualification retrieval and from 6 to 24 QPS for Hiring Assistant" width="960" height="460" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
+  </picture>
+</details>
+
 The two mechanisms explained [below](#how-the-wide-beam-path-works) work together. On qualification retrieval, Trie-Head alone gives 1.21×, shared-context attention 2.52×, and both 4.23× in closed-loop throughput at concurrency 4. These rows come from different builds in the paper, so they aren't a strict ablation.
 
 ### What it means for cost
@@ -88,7 +99,10 @@ Three changes make wide, constrained beams cheap: beam groups make beam search a
 
 We started by making beam search an ordinary part of SGLang rather than a special mode. A request sets `beam_width`, and `n` controls how many sequences come back. Internally, the request becomes a *beam group*: its rows share the prompt's KV cache instead of copying it, and a coordinator picks the next frontier across all of them. Beam groups live in the same continuous batches and memory pools as everything else, so widths can change per request with no restart. The scheduler reserves exactly the decode slots a group needs and never preempts part of a group.
 
-<img src="/images/blog/sglang-generative-retrieval/fig4-mixed-width-batching.png" alt="Mixed-width continuous batching: requests with 16, 64, 256 and 2,000 beams and three chat requests run in one decode batch, each beam group pointing at one shared prompt KV block, and the all-beam decode step replays the next captured CUDA graph size" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
+<picture>
+  <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig4-mixed-width-batching.png">
+  <img id="mixed-batching-animation" src="/images/blog/sglang-generative-retrieval/fig4-mixed-width-batching.gif" alt="Mixed-width continuous batching: requests with 16, 64, 256 and 2,000 beams and three chat requests run in one decode batch, each beam group pointing at one shared prompt KV block, and the all-beam decode step replays the next captured CUDA graph size" width="960" height="568" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0; scroll-margin-top: 5rem;" />
+</picture>
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 4.</strong> After admission, requests with 16, 64, 256, and 2,000 beams run in one decode batch with chat requests; each beam group's rows point at one shared prompt KV block, and, with mixed-width replay (in review), a step of beam rows only replays the next captured CUDA graph size, padding the remainder.<br><strong>What to notice:</strong> one server and one memory pool serve every width and ordinary traffic.</p>
 
 ### Trie-Head: putting the catalog inside the model
@@ -99,7 +113,10 @@ Trie-Head [[1]](https://arxiv.org/abs/2611.22309) moves the constraint into the 
 
 The subtle part is scoring. Beams compete for slots, so each beam must still be normalized over the *entire* vocabulary. Trie-Head streams that normalizer through the LM head in chunks, discarding each as it goes, so every valid token keeps its full-vocabulary score, the same value dense decoding computes, with no retraining. And because SID steps have no stop tokens, it keeps B candidates per step (B is the beam width) instead of twice B.
 
-<img src="/images/blog/sglang-generative-retrieval/fig5-trie-head.png" alt="Trie-Head data flow on the GPU: hidden states go through an active-codebook head and a streamed full-vocabulary normalizer, then GPU trie membership and per-request top-B selection, with no Python on the decode path" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
+<picture>
+  <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig5-trie-head.png">
+  <img id="trie-head-animation" src="/images/blog/sglang-generative-retrieval/fig5-trie-head.gif" alt="Trie-Head data flow on the GPU: hidden states go through an active-codebook head and a streamed full-vocabulary normalizer, then GPU trie membership and per-request top-B selection, with no Python on the decode path" width="960" height="508" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0; scroll-margin-top: 5rem;" />
+</picture>
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 5.</strong> After Trie-Head: each step projects only the active codebook, streams the full-vocabulary normalizer, and checks the trie on the GPU, replacing the dense vocabulary-wide scores, Python callback and top-2B selection of the baseline.<br><strong>What to notice:</strong> retained scores shrink from N × V to N × C, Python leaves the decode loop, and the model's scores do not change.</p>
 
 ### Shared-context attention: read the prompt once
@@ -108,7 +125,10 @@ After the first step, all beams of a request attend to the same prompt and diffe
 
 Shared-context attention applies the shared-prefix idea of prior work such as Hydragen [[4]](https://arxiv.org/abs/2402.05099) to beam groups. It groups beams into tiles of up to 128 and reads the prompt once per tile. It attends each tail separately and combines the two with an online-softmax merge that is mathematically exact; results differ from other attention backends only by floating-point order. At 2,000 beams, prompt reads per step fall from 2,000 to 16, and the saving grows with prompt length and beam width.
 
-<img src="/images/blog/sglang-generative-retrieval/fig6-shared-context-attention.png" alt="Shared-context attention: the shared prompt K/V is streamed once per 128-beam tile, each beam's private tail is read separately, and the two softmax states are merged exactly" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
+<picture>
+  <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig6-shared-context-attention.png">
+  <img id="shared-attention-animation" src="/images/blog/sglang-generative-retrieval/fig6-shared-context-attention.gif" alt="Shared-context attention: the shared prompt K/V is streamed once per 128-beam tile, each beam's private tail is read separately, and the two softmax states are merged exactly" width="960" height="478" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0; scroll-margin-top: 5rem;" />
+</picture>
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 6.</strong> Shared-context attention streams the prompt once per tile of beams, reads each beam's short private tail separately, and merges the two softmax states. Row-wise attention, the starting point, streams the whole prompt to every beam.<br><strong>What to notice:</strong> at B = 2,000, prompt reads per step drop from 2,000 to 16.</p>
 
 ## Lower launch overhead for beam decoding
@@ -117,7 +137,10 @@ With the math fixed, a new bottleneck appeared: on an RTX PRO 6000, the GPU sat 
 
 First, the beam decoding path stopped waiting on the host. Inputs upload without blocking and unnecessary ops are skipped for pure beam batches, so beam selection starts GPU work almost immediately while the host prepares the next step. Next, beam decode steps became CUDA graphs that replay bit-identically to eager decoding. Both merged just after the v1.0 release branch was cut, so they ship in the next SGLang release. Follow-ups in review extend replay to mixed beam widths and speed up selection when there is no trie, cutting batch latency by 8.9%–15.3% for OneRec-1.7B at 256 beams on an RTX PRO 6000.
 
-<img src="/images/blog/sglang-generative-retrieval/fig7-cuda-graphs.png" alt="From GPU bubbles to graph replay: CPU and GPU lanes for one beam request, with four measurement cards for eager decode, sync-free launch, beam decode CUDA graphs, and graphs for any mix of widths" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
+<picture>
+  <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig7-cuda-graphs.png">
+  <img id="cuda-graphs-animation" src="/images/blog/sglang-generative-retrieval/fig7-cuda-graphs.gif" alt="From GPU bubbles to graph replay: CPU and GPU lanes for one beam request, with four measurement cards for eager decode, sync-free launch, beam decode CUDA graphs, and graphs for any mix of widths" width="960" height="490" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0; scroll-margin-top: 5rem;" />
+</picture>
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 7.</strong> CPU and GPU lanes in the final stage: with variable-width graphs (in review), every decode step, including mixed-width batches, is one graph replay. It builds on three earlier stages: eager decoding, where the host launches every kernel and the GPU waits; sync-free launch; and fixed-width beam CUDA graphs.<br><strong>What to notice:</strong> each stage is labeled with its own setup; stages are not multiplicative.</p>
 
 ## Correctness and Limits
@@ -173,7 +196,10 @@ No single pull request delivered this; the work was handed forward. In December 
 
 In mid-2026, LinkedIn rebased that work for production parity, and RadixArk's Liangsheng Yin rebuilt it as a first-class request parameter that merged in August. In November, LinkedIn added Trie-Head and shared-context attention and published the accompanying paper; both are part of [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0). Within two weeks, NVIDIA's sync-free launch and CUDA-graph work followed.
 
-<img src="/images/blog/sglang-generative-retrieval/fig8-timeline.png" alt="Timeline of beam search work in SGLang from January 2025 to December 2026, colored by organization: Tencent, LinkedIn, RadixArk, NVIDIA, Peking University and the community" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
+<picture>
+  <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig8-timeline.png">
+  <img id="timeline-animation" src="/images/blog/sglang-generative-retrieval/fig8-timeline.gif" alt="Timeline of beam search work in SGLang from January 2025 to December 2026, colored by organization: Tencent, LinkedIn, RadixArk, NVIDIA, Peking University and the community" width="960" height="478" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0; scroll-margin-top: 5rem;" />
+</picture>
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 8.</strong> Milestones from January 2025 to December 2026, colored by organization, with community fix and extension PRs clustered beneath them.<br><strong>What to notice:</strong> the work was handed forward across Tencent, LinkedIn, RadixArk, NVIDIA, Peking University and the community.</p>
 
 Nearly 20 contributors have opened beam-search pull requests, from scheduler fixes to tensor-parallel selection. The [appendix](#appendix-pull-requests) lists the main ones.
