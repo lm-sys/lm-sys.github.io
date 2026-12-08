@@ -184,7 +184,7 @@ Until mixed-width replay lands, set `SGLANG_BEAM_DECODE_GRAPH_FIXED_WIDTH` to yo
 
 No single pull request delivered this; the work was handed forward. In December 2025, Tencent proposed a complete beam search design for SGLang, with per-request widths, per-sequence scores, and OpenAI-compatible endpoints. That pull request did not merge, but its design shaped what followed.
 
-In mid-2026, LinkedIn rebased that work for production parity, and RadixArk's Liangsheng Yin rebuilt it as a first-class request parameter that merged in August. In November, LinkedIn added Trie-Head and shared-context attention and published the accompanying paper; both are part of [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0). Within two weeks, NVIDIA's sync-free launch and CUDA-graph work followed.
+In mid-2026, developers from LinkedIn rebased that work for production parity, and Liangsheng Yin from SGLang rebuilt it as a first-class request parameter that merged in August. In November, developers from LinkedIn added Trie-Head and shared-context attention and published the accompanying paper; both are part of [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0). Within two weeks, NVIDIA's sync-free launch and CUDA-graph work followed.
 
 <picture>
   <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig8-timeline.png">
