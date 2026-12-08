@@ -198,17 +198,7 @@ Nearly 20 contributors have opened beam-search pull requests, from scheduler fix
 
 ## What's Next and How to Contribute
 
-GR serving in SGLang is still nascent. Below tracks the remaining work where your contribution would matter the most:
-
-| Priority | Work item | Why it matters |
-| --- | --- | --- |
-| **P0** | Tensor-parallel Trie-Head and distributed selection (in review) | Serves larger GR models and vocabularies across GPUs. |
-| **P0** | Opt-in RecSys mode for catalog-constrained SID beam search with paged KV | An opt-in switch restricts SID beam expansion to valid catalog prefixes, and beam search supports larger KV pages, releasing per-request beam KV buffers when the search completes. |
-| **P0** | Beam search with speculative decoding, prefill-decode disaggregation, and data-parallel attention | Lets GR run on the same deployment topologies as chat. |
-| **P1** | Richer constraints: variable-depth IDs, per-request eligibility or freshness | Lifts the fixed-depth limit and filters during generation instead of after it. |
-| **P1** | Beam search on the OpenAI-compatible API | Lets existing OpenAI SDK clients adopt GR without the native API. |
-| **P1** | Hybrid-attention models and hierarchical KV caching (HiCache) for long user histories (in review) | Longer histories and newer model families at the same cost. |
-| **P2** | Cookbooks for public GR models, and accelerators beyond NVIDIA GPUs | Lowers the barrier to a first deployment and widens hardware choice. |
+GR serving in SGLang is still nascent. The remaining work, where your contribution would matter the most, is tracked in [sgl-project/sglang#48766](https://github.com/sgl-project/sglang/issues/48766).
 
 If you run generative retrieval or recommendation in production, open an issue or a pull request in [sgl-project/sglang](https://github.com/sgl-project/sglang), or find us on the [SGLang Slack](https://slack.sglang.io).
 
