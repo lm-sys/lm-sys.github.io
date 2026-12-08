@@ -68,14 +68,6 @@ Our paper [[1]](https://arxiv.org/abs/2611.22309) replays both LinkedIn workload
 <img src="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.png" alt="LinkedIn workloads on one H200: closed-loop throughput at concurrency 1 to 32 and open-loop p95 latency against offered load, for qualification retrieval and Hiring Assistant sourcing, comparing SGLang 0.5.19 beam search plus a Python CLP with Trie-Head plus shared-context attention" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 2.</strong> LinkedIn production replays on the paper's build. Left: completed QPS at concurrency 1 to 32. Right: mean per-run p95 latency against offered load (log scale); a load passes when p95 stays within 1.2 s and at least 98% of requests complete. The highest passing load is ringed. B is beam width; C is codes per codebook.<br><strong>What to notice:</strong> capacity within the objective rises from 3 to 28 QPS (qualification retrieval) and 6 to 24 QPS (Hiring Assistant).</p>
 
-<details id="capacity-animation" style="scroll-margin-top: 5rem;">
-  <summary>Show the original open-loop capacity animation</summary>
-  <picture>
-    <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.png">
-    <img id="capacity-animation-image" src="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.gif" alt="Animated open-loop p95 curves for both LinkedIn workloads: the highest passing offered load rises from 3 to 28 QPS for qualification retrieval and from 6 to 24 QPS for Hiring Assistant" width="960" height="460" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
-  </picture>
-</details>
-
 The two mechanisms explained [below](#how-the-wide-beam-path-works) work together. On qualification retrieval, Trie-Head alone gives 1.21×, shared-context attention 2.52×, and both 4.23× in closed-loop throughput at concurrency 4. These rows come from different builds in the paper, so they aren't a strict ablation.
 
 ### What it means for cost
