@@ -8,7 +8,9 @@ type: blog
 
 ## Highlights:
 
-Generative retrieval (GR) is now part of core SGLang. It uses a language model to generate catalog IDs with wide, catalog-constrained beam search, on the same server teams already run for chat and scoring. Most of the optimizations in this post ship in [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0):
+With [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0), developers can now serve generative retrieval (GR) models for search and recommendation directly in SGLang, using the same inference engine they already use for chat and scoring. Instead of generating text, these models generate ranked lists of valid catalog items — from products and videos to job listings and candidate profiles.
+
+With native support for wide, catalog-constrained beam search, SGLang makes these workloads practical to serve at production scale without a specialized inference engine.
 
 - **More load per GPU at the same latency.** On one H200 at a 1.2 s p95 target, measured on the build in our paper [[1]](https://arxiv.org/abs/2611.22309), LinkedIn's qualification retrieval goes from 3 to **28 QPS** and Hiring Assistant sourcing from 6 to **24 QPS**. That is the same load on 11% to 25% of the inference GPUs.
 - **Beam search is now a request parameter.** Set `beam_width` on SGLang's native HTTP and Python APIs, and it runs alongside chat and scoring traffic. Catalog constraints add one file shipped with the model.
