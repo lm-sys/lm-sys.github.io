@@ -198,13 +198,13 @@ Nearly 20 contributors have opened beam-search pull requests, from scheduler fix
 
 ## What's Next and How to Contribute
 
-GR serving in SGLang is still nascent. The remaining work, where your contribution would matter the most, is tracked in [sgl-project/sglang#48766](https://github.com/sgl-project/sglang/issues/48766).
+GR serving in SGLang is still nascent. The remaining work, where your contribution would matter the most, is tracked in [this RFC](https://github.com/sgl-project/sglang/issues/48766).
 
 If you run generative retrieval or recommendation in production, open an issue or a pull request in [sgl-project/sglang](https://github.com/sgl-project/sglang), or find us on the [SGLang Slack](https://slack.sglang.io).
 
 ## Acknowledgements
 
-We thank cswuyg from Tencent, whose beam search design laid the foundation for this work, and Liangsheng Yin from SGLang, who landed beam search and has shepherded every major change since.
+We thank Wu Yinguang from Tencent, whose beam search design laid the foundation for this work, and Liangsheng Yin from SGLang, who landed beam search and has shepherded every major change since.
 
 The developers from LinkedIn who led this work were Vedant Jhaveri, Arashpreet Singh Mor, Satyam Kumar, Alex Tsun, Qing Lan, Shaunak Mishra, Sriram Vasudevan, Chunnan Yao, Fedor Borisyuk, and Shirisha Singh.
 
