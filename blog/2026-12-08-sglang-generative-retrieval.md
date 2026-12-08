@@ -123,7 +123,7 @@ Shared-context attention applies the shared-prefix idea of prior work such as Hy
 
 ## Lower launch overhead for beam decoding
 
-With the math fixed, a new bottleneck appeared: on an RTX PRO 6000, the GPU sat idle for 69% of a 256-beam request while the host launched kernels, synchronized, and collected garbage. Xinyu Liu of NVIDIA DevTech APAC brought sync-free launch and beam decode CUDA graphs to SGLang.
+With the math fixed, a new bottleneck appeared: on an RTX PRO 6000, the GPU sat idle for 69% of a 256-beam request while the host launched kernels, synchronized, and collected garbage. Xinyu Liu of NVIDIA brought sync-free launch and beam decode CUDA graphs to SGLang.
 
 First, the beam decoding path stopped waiting on the host. Inputs upload without blocking and unnecessary ops are skipped for pure beam batches, so beam selection starts GPU work almost immediately while the host prepares the next step. Next, beam decode steps became CUDA graphs that replay bit-identically to eager decoding. Both merged just after the v1.0 release branch was cut, so they ship in the next SGLang release. Follow-ups in review extend replay to mixed beam widths and speed up selection when there is no trie, cutting batch latency by 8.9%–15.3% for OneRec-1.7B at 256 beams on an RTX PRO 6000.
 
@@ -216,7 +216,7 @@ We thank cswuyg from Tencent, whose beam search design laid the foundation for t
 
 The developers from LinkedIn who led this work were Vedant Jhaveri, Arashpreet Singh Mor, Satyam Kumar, Alex Tsun, Qing Lan, Shaunak Mishra, Sriram Vasudevan, Chunnan Yao, Fedor Borisyuk, and Shirisha Singh.
 
-From NVIDIA's DevTech APAC team, we thank Xinyu Liu, Junyi Qiu, Yulu Liu (intern), Bin Chai, and Alex Liu for the many discussions and GPU optimizations they contributed to SGLang.
+From NVIDIA, we thank Xinyu Liu, Junyi Qiu, Yulu Liu (intern), Bin Chai, and Alex Liu for the many discussions and GPU optimizations they contributed to SGLang.
 
 We also thank the community contributors: laixinn, LingZ315, chenxb002, ishandhanani, yych0745, joshuuuasu, davidliuk, deep1blue, apex-mochen, geoffreyQiu, wangwu-30, kjuuii, GEJXD, and Haoyang Ping (Peking University).
 
