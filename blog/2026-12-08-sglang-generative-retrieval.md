@@ -1,6 +1,6 @@
 ---
 title: "Generative Retrieval in SGLang: Production-Scale Constrained Beam Search"
-author: "LinkedIn, NVIDIA and the SGLang team"
+author: "Developers from LinkedIn, NVIDIA, and the SGLang team"
 date: "December 8, 2026"
 previewImg: /images/blog/sglang-generative-retrieval/fig1-gr-overview.png
 type: blog
@@ -38,7 +38,7 @@ The result looks nothing like chat: a long prompt, three decode steps, and thous
 
 ### GR at LinkedIn and beyond
 
-LinkedIn runs GR on two production-derived workloads with different catalogs, inputs, and serving goals [[1]](https://arxiv.org/abs/2611.22309):
+At LinkedIn, GR runs on two production-derived workloads with different catalogs, inputs, and serving goals [[1]](https://arxiv.org/abs/2611.22309):
 
 | Workload | Model input | What the SIDs name | Serving goal |
 | --- | --- | --- | --- |
@@ -63,18 +63,10 @@ There are a few ways to adopt it. Run SGLang as your **retrieval service** and c
 
 ## Results: 4–9× the Load at the Same Latency
 
-Our paper [[1]](https://arxiv.org/abs/2611.22309) replays both LinkedIn workloads on one H200 against SGLang 0.5.19 beam search with a Python custom logit processor (CLP), the usual way to constrain decoding. The model and checkpoint are unchanged. Capacity is the highest offered load at which the mean per-run p95 latency stays within 1.2 s and at least 98% of requests complete. These numbers come from the paper's build of Trie-Head and shared-context attention, before NVIDIA's sync-free launch and CUDA-graph work landed.
+Our paper [[1]](https://arxiv.org/abs/2611.22309) replays both LinkedIn workloads on one H200 against [SGLang 0.5.19](https://github.com/sgl-project/sglang/releases/tag/v0.5.19) beam search with a Python custom logit processor (CLP), the usual way to constrain decoding. The model and checkpoint are unchanged. Capacity is the highest offered load at which the mean per-run p95 latency stays within 1.2 s and at least 98% of requests complete. These numbers come from the paper's build of Trie-Head and shared-context attention, before NVIDIA's sync-free launch and CUDA-graph work landed.
 
 <img src="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.png" alt="LinkedIn workloads on one H200: closed-loop throughput at concurrency 1 to 32 and open-loop p95 latency against offered load, for qualification retrieval and Hiring Assistant sourcing, comparing SGLang 0.5.19 beam search plus a Python CLP with Trie-Head plus shared-context attention" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
 <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 2.</strong> LinkedIn production replays on the paper's build. Left: completed QPS at concurrency 1 to 32. Right: mean per-run p95 latency against offered load (log scale); a load passes when p95 stays within 1.2 s and at least 98% of requests complete. The highest passing load is ringed. B is beam width; C is codes per codebook.<br><strong>What to notice:</strong> capacity within the objective rises from 3 to 28 QPS (qualification retrieval) and 6 to 24 QPS (Hiring Assistant).</p>
-
-<details id="capacity-animation" style="scroll-margin-top: 5rem;">
-  <summary>Show the original open-loop capacity animation</summary>
-  <picture>
-    <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.png">
-    <img id="capacity-animation-image" src="/images/blog/sglang-generative-retrieval/fig2-linkedin-capacity.gif" alt="Animated open-loop p95 curves for both LinkedIn workloads: the highest passing offered load rises from 3 to 28 QPS for qualification retrieval and from 6 to 24 QPS for Hiring Assistant" width="960" height="460" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0;" />
-  </picture>
-</details>
 
 The two mechanisms explained [below](#how-the-wide-beam-path-works) work together. On qualification retrieval, Trie-Head alone gives 1.21×, shared-context attention 2.52×, and both 4.23× in closed-loop throughput at concurrency 4. These rows come from different builds in the paper, so they aren't a strict ablation.
 
@@ -192,15 +184,15 @@ Until mixed-width replay lands, set `SGLANG_BEAM_DECODE_GRAPH_FIXED_WIDTH` to yo
 
 No single pull request delivered this; the work was handed forward. In December 2025, Tencent proposed a complete beam search design for SGLang, with per-request widths, per-sequence scores, and OpenAI-compatible endpoints. That pull request did not merge, but its design shaped what followed.
 
-In mid-2026, LinkedIn rebased that work for production parity, and RadixArk's Liangsheng Yin rebuilt it as a first-class request parameter that merged in August. In November, LinkedIn added Trie-Head and shared-context attention and published the accompanying paper; both are part of [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0). Within two weeks, NVIDIA's sync-free launch and CUDA-graph work followed.
+In mid-2026, developers from LinkedIn rebased that work for production parity, and Liangsheng Yin from SGLang rebuilt it as a first-class request parameter that merged in August. In November, developers from LinkedIn added Trie-Head and shared-context attention and published the accompanying paper; both are part of [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0). Within two weeks, NVIDIA's sync-free launch and CUDA-graph work followed.
 
 <picture>
   <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig8-timeline.png">
-  <img id="timeline-animation" src="/images/blog/sglang-generative-retrieval/fig8-timeline.gif" alt="Timeline of beam search work in SGLang from January 2025 to December 2026, colored by organization: Tencent, LinkedIn, RadixArk, NVIDIA, Peking University and the community" width="960" height="478" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0; scroll-margin-top: 5rem;" />
+  <img id="timeline-animation" src="/images/blog/sglang-generative-retrieval/fig8-timeline.gif" alt="Timeline of beam search work in SGLang from January 2025 to December 2026, colored by contributor group: Tencent, developers from LinkedIn, the SGLang team, NVIDIA, Peking University, and the community" width="960" height="478" loading="lazy" style="display: block; width: 100%; max-width: 100%; height: auto; margin: 0.75rem auto 0; scroll-margin-top: 5rem;" />
 </picture>
-<p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 8.</strong> Milestones from January 2025 to December 2026, colored by organization, with community fix and extension PRs clustered beneath them.<br><strong>What to notice:</strong> the work was handed forward across Tencent, LinkedIn, RadixArk, NVIDIA, Peking University and the community.</p>
+<p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;"><strong>Figure 8.</strong> Milestones from January 2025 to December 2026, colored by contributor group, with community fix and extension PRs clustered beneath them.<br><strong>What to notice:</strong> the work was handed forward across Tencent, developers from LinkedIn, the SGLang team, NVIDIA, Peking University, and the community.</p>
 
-Nearly 20 contributors have opened beam-search pull requests, from scheduler fixes to tensor-parallel selection. The [appendix](#appendix-pull-requests) lists the main ones.
+Nearly 20 contributors have opened beam-search pull requests, from scheduler fixes to tensor-parallel selection.
 
 ## What's Next and How to Contribute
 
@@ -220,9 +212,9 @@ If you run generative retrieval or recommendation in production, open an issue o
 
 ## Acknowledgements
 
-We thank cswuyg from Tencent, whose beam search design laid the foundation for this work, and Liangsheng Yin from RadixArk, who landed beam search in SGLang and has shepherded every major change since.
+We thank cswuyg from Tencent, whose beam search design laid the foundation for this work, and Liangsheng Yin from SGLang, who landed beam search and has shepherded every major change since.
 
-From LinkedIn, the work was led by Vedant Jhaveri, Arashpreet Singh Mor, Satyam Kumar, Alex Tsun, Qing Lan, Shaunak Mishra, Sriram Vasudevan, Chunnan Yao, Fedor Borisyuk, and Shirisha Singh.
+The developers from LinkedIn who led this work were Vedant Jhaveri, Arashpreet Singh Mor, Satyam Kumar, Alex Tsun, Qing Lan, Shaunak Mishra, Sriram Vasudevan, Chunnan Yao, Fedor Borisyuk, and Shirisha Singh.
 
 From NVIDIA, we thank Xinyu Liu, Junyi Qiu, Yulu Liu (intern), Bin Chai, and Alex Liu for the many discussions and GPU optimizations they contributed to SGLang.
 
@@ -238,7 +230,7 @@ Finally, we thank Lingyan Hao from SGLang and Lomis Chen from NVIDIA for bringin
 - **Qualification retrieval:** 0.6B model, B = 1,800, a dense trie over 3 codebooks of 256 codes, and 1,653-token prompts on average, with prefix caching on.
 - **Hiring Assistant:** 1.7B model, B = 2,000, a sparse trie over 3 codebooks of 8,192 codes, and 252-token prompts, with prefix caching off.
 - **Protocol:** five runs of 1,000 measured requests each. A load passes when the mean per-run p95 stays within 1.2 s and at least 98% of requests complete.
-- **Baseline:** SGLang 0.5.19 native beam search with a Python CLP. The new path is the paper's build.
+- **Baseline:** [SGLang 0.5.19](https://github.com/sgl-project/sglang/releases/tag/v0.5.19) native beam search with a Python CLP. The new path is the paper's build.
 - **Component gains** are closed-loop throughput at concurrency 4 (qualification retrieval) and 8 (Hiring Assistant).
 
 **Graph replay:** B300, Qwen3-0.6B with a one-million-item trie, 2,048-token prompts, 256 beams, and three new tokens. Results are mean latency at one request in flight.
@@ -257,34 +249,3 @@ Finally, we thank Lingyan Hao from SGLang and Lomis Chen from NVIDIA for bringin
 4. Juravsky et al. [*Hydragen: High-Throughput LLM Inference with Shared Prefixes*](https://arxiv.org/abs/2402.05099). arXiv:2402.05099, 2024.
 5. Deng et al. [*OneRec: Unifying Retrieve and Rank with Generative Recommender and Iterative Preference Alignment*](https://arxiv.org/abs/2502.18965). arXiv:2502.18965, 2025.
 6. Rajput et al. [*Recommender Systems with Generative Retrieval*](https://arxiv.org/abs/2305.05065). NeurIPS 2023.
-
-## Appendix: Pull Requests
-
-The main [sgl-project/sglang](https://github.com/sgl-project/sglang) pull requests behind this post. NVIDIA's merged changes were re-landed by RadixArk with authorship preserved.
-
-| PR | Contribution | Author |
-| --- | --- | --- |
-| **In SGLang v1.0.0** | | |
-| [#31626](https://github.com/sgl-project/sglang/pull/31626) | Beam search as a per-request parameter on the native API | RadixArk (hnyls2002) |
-| [#44349](https://github.com/sgl-project/sglang/pull/44349) | Trie-Head and shared-context attention | LinkedIn (vedantjh2) |
-| [#46855](https://github.com/sgl-project/sglang/pull/46855) | Scheduler: reserve rows for beam leaders admitted in the same prefill | Community (apex-mochen) |
-| [#47381](https://github.com/sgl-project/sglang/pull/47381) | Scheduler: retire the beam group of an aborted chunked leader | RadixArk (hnyls2002) |
-| [#48757](https://github.com/sgl-project/sglang/pull/48757) | Scheduler: abort beam groups on retract; close request-drop gaps | RadixArk (hnyls2002) |
-| **Merged; next release** | | |
-| [#53660](https://github.com/sgl-project/sglang/pull/53660) | Sync-free launch, with opt-in SM120 GEMM and split-KV | NVIDIA (Xinyu Liu) |
-| [#53659](https://github.com/sgl-project/sglang/pull/53659) | Beam decode CUDA graphs | NVIDIA (Xinyu Liu) |
-| [#53658](https://github.com/sgl-project/sglang/pull/53658) | Shared-context kernel: K/V past 2^31 elements | RadixArk (hnyls2002) |
-| **In review** | | |
-| [#53919](https://github.com/sgl-project/sglang/pull/53919) | CUDA-graph replay for any mix of beam widths | NVIDIA (lauthu) |
-| [#54346](https://github.com/sgl-project/sglang/pull/54346) | Faster beam search without a trie | NVIDIA (lauthu) |
-| [#54092](https://github.com/sgl-project/sglang/pull/54092) | Candidate selection distributed across tensor-parallel ranks | Peking University (HaoyangPing0324) |
-| [#49451](https://github.com/sgl-project/sglang/pull/49451) | Paged KV and item-catalog constraints (proof of concept) | NVIDIA (geoffreyQiu) |
-| [#53292](https://github.com/sgl-project/sglang/pull/53292) | Recurrent hybrid-attention models | LinkedIn (vedantjh2) |
-| [#44434](https://github.com/sgl-project/sglang/pull/44434) | Beam search with sliding-window hybrid caches | Community (joshuuuasu) |
-| [#46371](https://github.com/sgl-project/sglang/pull/46371) | Mixed-width admission fix and lower decode overhead | Community (davidliuk) |
-| **Earlier designs (closed)** | | |
-| [#3066](https://github.com/sgl-project/sglang/pull/3066) | First beam search prototype | Community (laixinn) |
-| [#15645](https://github.com/sgl-project/sglang/pull/15645) | Beam search design with per-request widths and scores | Tencent (cswuyg) |
-| [#27716](https://github.com/sgl-project/sglang/pull/27716) | Production-parity rebase of that design, superseded by #31626 | LinkedIn (vedantjh2) |
-| [#49429](https://github.com/sgl-project/sglang/pull/49429) | SM120 speedups, re-landed in #53660 | NVIDIA (lauthu) |
-| [#52787](https://github.com/sgl-project/sglang/pull/52787) | Beam decode CUDA graphs, re-landed as #53659 | NVIDIA (lauthu) |
