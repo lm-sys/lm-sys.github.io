@@ -218,7 +218,7 @@ The developers from LinkedIn who led this work were Vedant Jhaveri, Arashpreet S
 
 From NVIDIA, we thank Xinyu Liu, Junyi Qiu, Yulu Liu (intern), Bin Chai, and Alex Liu for the many discussions and GPU optimizations they contributed to SGLang.
 
-We also thank the community contributors: laixinn, LingZ315, chenxb002, ishandhanani, yych0745, joshuuuasu, davidliuk, deep1blue, apex-mochen, geoffreyQiu, wangwu-30, kjuuii, GEJXD, and Haoyang Ping (Peking University).
+We also thank the community contributors: laixinn, LingZ315, chenxb002, ishandhanani, yych0745, joshuuuasu, davidliuk, deep1blue, apex-mochen, wangwu-30, kjuuii, GEJXD, and Haoyang Ping (Peking University).
 
 Finally, we thank Lingyan Hao from SGLang and Lomis Chen from NVIDIA for bringing the community together and for product, prioritization, and alignment support.
 
