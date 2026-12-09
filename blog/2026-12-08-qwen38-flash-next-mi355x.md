@@ -221,9 +221,16 @@ of bandwidth.
 
 #### One Wave per Tile
 
-The FlyDSL path ([ROCm/aiter#5993](https://github.com/ROCm/aiter/pull/5993), wired into SGLang by
-[sgl-project/sglang#41880](https://github.com/sgl-project/sglang/pull/41880)) gives the down GEMV its own kernel and moves k into the grid:
-**704 single-wave workgroups** (22 row tiles × 32 splits of k). Each wave
+The FlyDSL path gives the down GEMV its own kernel and moves k into the grid.
+AITER's `hc_mix` ([ROCm/aiter#5993](https://github.com/ROCm/aiter/pull/5993), wired into SGLang by
+[sgl-project/sglang#41880](https://github.com/sgl-project/sglang/pull/41880)) introduced this split; the fused HC kernels of
+[sgl-project/sglang#48648](https://github.com/sgl-project/sglang/pull/48648), profiled here, build on it and also fold
+the per-branch RMSNorm and the combine's inject GEMV into the mix. At batch 1,
+the down kernel launches **704 single-wave workgroups**: 21 output tiles
+(20 for the down GEMV, 1 for the inject GEMV's 4 outputs padded to 16) plus
+one column that computes the per-branch sums of squares for the RMSNorm,
+each × 32 splits of k. When the previous combine has already produced those
+sums, that column is skipped and the grid is 21 × 32 = 672. Each wave
 computes its own tile over its own slice of k, and a small reduce kernel sums
 the 32 partial results. The up GEMV also gets its own kernel: 640 waves, each
 owning one 16-column tile. Figure 6 contrasts the two ways of assigning the
@@ -240,7 +247,8 @@ down-GEMV work to waves.
 rocprof-compute confirms that the copies are gone (Figure 7). The down GEMV
 now issues
 6,720 MFMAs: the 6,400 it needs plus 320 for the inject GEMV, which moved into
-this kernel as one extra row tile. The up GEMV issues 6,400. In total, that is
+this kernel as one extra output tile; the sums-of-squares workgroups issue
+none. The up GEMV issues 6,400. In total, that is
 **13,120 instead of 57,600**. The weights now arrive at 1.6–1.8 TB/s, and the
 site drops from 43.5 to **16.0 µs** at batch 1 (2.7×), even with the extra
 reduce kernel.
@@ -249,8 +257,10 @@ A useful rule of thumb follows from this case: a matrix product can keep only
 as many waves busy as it has 16 × 16 output tiles, so size the waves for each
 product and split k across workgroups when there is only one tile. In rocprof,
 an MFMA count that is a multiple of the expected one means the waves are
-computing copies. End to end (InferenceX AgentX, MI355X TP1, concurrency 24,
-1 hour, compared with the average of two runs on main), P90 interactivity
+computing copies. End to end ([sgl-project/sglang#48648](https://github.com/sgl-project/sglang/pull/48648) with `SGLANG_ROCM_OPT_QWEN4_FUSED_HC=1`,
+InferenceX AgentX, MI355X TP1, concurrency 24, 1 hour, simulated acceptance
+length 2.32, one run compared with the average of two runs on `main` at
+`3fa242f27c`), P90 interactivity
 improved by **15.0%** (53.9 → 62.0 tok/s/user), throughput by **5.6%**
 (108,512 → 114,575 tok/s/GPU), and ITL p90 fell by 13.0% (18.56 → 16.14 ms).
 

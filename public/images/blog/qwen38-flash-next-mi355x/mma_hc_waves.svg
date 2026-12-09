@@ -55,7 +55,7 @@
 <text x="30.0" y="250.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="bold">every wave computes A and B: 8 copies</text>
 <text x="30.0" y="268.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">down GEMV: 51,200 MFMAs where 6,400 are needed</text>
 <text x="500.0" y="40.0" font-size="16" fill="#0b0b0b" text-anchor="start" font-weight="bold">Fix: FlyDSL, one wave per tile</text>
-<text x="500.0" y="62.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">down GEMV: 704 one-wave workgroups = 22 row tiles × 32 splits of k</text>
+<text x="500.0" y="62.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">down GEMV: 704 one-wave workgroups = (21 tiles + 1) × 32 splits of k</text>
 <rect x="500.0" y="88.0" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
 <rect x="506.5" y="88.0" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
 <rect x="513.0" y="88.0" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
@@ -728,41 +728,44 @@
 <rect x="688.5" y="218.0" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
 <rect x="695.0" y="218.0" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
 <rect x="701.5" y="218.0" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="500.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="506.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="513.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="519.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="526.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="532.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="539.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="545.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="552.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="558.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="565.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="571.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="578.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="584.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="591.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="597.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="604.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="610.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="617.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="623.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="630.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="636.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="643.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="649.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="656.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="662.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="669.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="675.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="682.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="688.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="695.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<rect x="701.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#1baf7a" stroke="none"/>
-<text x="722.0" y="138.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">each cell is 1 wave</text>
-<text x="722.0" y="156.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">with its own tile</text>
-<text x="722.0" y="174.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">and its own k slice</text>
+<rect x="500.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="506.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="513.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="519.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="526.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="532.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="539.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="545.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="552.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="558.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="565.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="571.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="578.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="584.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="591.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="597.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="604.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="610.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="617.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="623.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="630.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="636.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="643.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="649.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="656.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="662.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="669.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="675.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="682.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="688.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="695.0" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<rect x="701.5" y="224.5" width="5.0" height="5.0" rx="0.8" fill="#c9c8c3" stroke="none"/>
+<text x="722.0" y="112.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">each green cell is 1 wave</text>
+<text x="722.0" y="130.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">with its own tile</text>
+<text x="722.0" y="148.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">and its own k slice</text>
+<text x="722.0" y="166.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">(20 down + 1 inject tile)</text>
+<text x="722.0" y="208.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">gray row: sums of squares</text>
+<text x="722.0" y="226.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">for the RMSNorm, no MFMAs</text>
 <text x="500.0" y="250.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="bold">no copies: a reduce kernel sums the 32 k slices</text>
 <text x="500.0" y="268.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">down GEMV: 6,400 MFMAs (+ 320 for the inject GEMV)</text>
 </svg>
