@@ -53,22 +53,25 @@ low. Looking at the kernel's shape, we found that it filled only a small
 fraction of the CUs.
 
 MI355X has **256 CUs**, each with room for 32 waves. The kernel launches one
-workgroup of 8 waves per decode row and KV head, so each request gets only
-2 workgroups. At decode, the concurrency equals the number of rows, and
-Table 1 shows what this means at concurrency 8 and 16:
+workgroup of 8 waves per query row and KV head, so each row gets only
+2 workgroups. A row is one query token: in plain decode each request
+contributes one row, and in an MTP verify step (3 draft steps, 4 draft tokens,
+as in the InferenceX runs) each request contributes 4, so concurrency c gives
+4c rows. In this section, *batch* means the number of query rows. Table 1
+shows what this means at 8 and 16 rows:
 
-| Concurrency | Workgroups | CUs with work | Waves launched (of 8,192 slots) | CU Utilization | Kernel time |
+| Rows (batch) | Workgroups | CUs with work | Waves launched (of 8,192 slots) | CU Utilization | Kernel time |
 |---|---:|---:|---:|---:|---:|
 | 8 | 16 | **16 of 256** (6%) | 128 | **5.4%** | 69.5 µs |
 | 16 | 32 | **32 of 256** (13%) | 256 | **10.8%** | 69.7 µs |
 
-<p style="text-align: center;"><em>Table 1: Workgroups, busy CUs and CU Utilization of <code>_sparse_gqa_chunk_prefill</code> at concurrency 8 and 16</em></p>
+<p style="text-align: center;"><em>Table 1: Workgroups, busy CUs and CU Utilization of <code>_sparse_gqa_chunk_prefill</code> at 8 and 16 query rows (for example, MTP verify at concurrency 2 and 4)</em></p>
 
-At concurrency 8, 240 of the 256 CUs sit idle for the entire 70 µs; at
-concurrency 16, 224 do. Each CU that does have work holds a single workgroup,
-filling 8 of its 32 wave slots. Doubling the concurrency doubles the number of
-busy CUs but leaves the kernel time unchanged, because each workgroup still
-walks through all of its positions alone.
+At 8 rows, 240 of the 256 CUs sit idle for the entire 70 µs; at 16 rows,
+224 do. Each CU that does have work holds a single workgroup, filling 8 of its
+32 wave slots. Doubling the rows doubles the number of busy CUs but leaves the
+kernel time unchanged, because each workgroup still walks through all of its
+positions alone.
 
 #### A Prefill Kernel on a Decode-Sized Problem
 
@@ -164,10 +167,13 @@ The FlyDSL kernel instead reads the top-k positions of its row directly, skips
 the invalid ones, looks up each slot in `req_to_token`, and loads K/V straight
 from the cache pool. It needs no counts, no offsets and no copy.
 
-On InferenceX AgentX (MI355X TP1, concurrency 16, 1 hour), QSA attention fell
-from 9.4% to 2.8% of decode GPU time. Interactivity p50 improved by
-**12.6%** (127.4 → 143.5 tok/s/user), ITL p50 fell by **11.2%**
-(7.85 → 6.97 ms), and throughput rose by 3.3% (78,957 → 81,530 tok/s/GPU).
+In a decode profile with MTP (8 requests at 32k context, 40 decode steps), QSA
+attention fell from 9.4% to 2.8% of decode GPU time. End to end (InferenceX
+AgentX, MI355X TP1, concurrency 16, 1 hour, MTP with a simulated acceptance
+length of 2.32 in both arms, one run per arm against `main` at `e5739babc1`),
+interactivity p50 improved by **12.6%** (127.4 → 143.5 tok/s/user), ITL p50
+fell by **11.2%** (7.85 → 6.97 ms), and throughput rose by 3.3%
+(78,957 → 81,530 tok/s/GPU).
 The broader lesson is to compute the grid from the CU count rather than from
 the problem, move part of the long loop into the grid, and check Grid Size and
 CU Utilization at the batch sizes you actually serve, not just the largest
