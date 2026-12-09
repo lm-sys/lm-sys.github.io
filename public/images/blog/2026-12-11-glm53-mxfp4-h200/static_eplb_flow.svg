@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="640" viewBox="0 0 1400 640" lang="en">
+<rect width="100%" height="100%" fill="white" />
+<text x="700" y="42" font-family="Arial, Helvetica, sans-serif" font-size="33" fill="#17324D" text-anchor="middle" dominant-baseline="central">Static EPLB: Sample, Reorder Offline, Load at Startup</text>
+<text x="700" y="84" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Separate workload statistics and expert layouts for P and D</text>
+<text x="330" y="134" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#596F83" text-anchor="middle" dominant-baseline="central">① Sample expert loads</text>
+<text x="740" y="134" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#596F83" text-anchor="middle" dominant-baseline="central">② Build layouts offline</text>
+<text x="1150" y="134" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#596F83" text-anchor="middle" dominant-baseline="central">③ Load at startup</text>
+<rect x="40" y="164" width="1320" height="136" rx="16" fill="white" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="97" y="232" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#17324D" text-anchor="middle" dominant-baseline="central">P</text>
+<rect x="160" y="180" width="340" height="104" rx="12" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="330" y="216" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Sample prefill separately</text>
+<text x="330" y="253" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#596F83" text-anchor="middle" dominant-baseline="central">0% shared prefix · Input workload</text>
+<rect x="570" y="180" width="340" height="104" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="740" y="216" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Build prefill expert mapping</text>
+<text x="740" y="253" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#596F83" text-anchor="middle" dominant-baseline="central">Distribute hot experts per layer</text>
+<rect x="980" y="180" width="340" height="104" rx="12" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="1150" y="216" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Load fixed prefill layout</text>
+<text x="1150" y="253" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#596F83" text-anchor="middle" dominant-baseline="central">Route using the new locations</text>
+<path d="M 510 232 L 558 232" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 550 227 L 558 232" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 550 237 L 558 232" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 920 232 L 968 232" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 960 227 L 968 232" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 960 237 L 968 232" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" />
+<rect x="40" y="332" width="1320" height="136" rx="16" fill="white" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="97" y="400" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#17324D" text-anchor="middle" dominant-baseline="central">D</text>
+<rect x="160" y="348" width="340" height="104" rx="12" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="330" y="384" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Sample decode separately</text>
+<text x="330" y="421" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#596F83" text-anchor="middle" dominant-baseline="central">99.9% shared prefix · Output workload</text>
+<rect x="570" y="348" width="340" height="104" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="740" y="384" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Build decode expert mapping</text>
+<text x="740" y="421" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#596F83" text-anchor="middle" dominant-baseline="central">Distribute hot experts per layer</text>
+<rect x="980" y="348" width="340" height="104" rx="12" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="1150" y="384" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Load fixed decode layout</text>
+<text x="1150" y="421" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#596F83" text-anchor="middle" dominant-baseline="central">Route using the new locations</text>
+<path d="M 510 400 L 558 400" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 550 395 L 558 400" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 550 405 L 558 400" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 920 400 L 968 400" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 960 395 L 968 400" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 960 405 L 968 400" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" />
+<rect x="72" y="498" width="1256" height="78" rx="12" fill="white" stroke="none" stroke-width="1.2" />
+<text x="700" y="525" font-family="Arial, Helvetica, sans-serif" font-size="29" fill="#158579" text-anchor="middle" dominant-baseline="central">Reorder Experts Without Adding Copies</text>
+<text x="700" y="557" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">EP4: 288 routed experts per layer, 72 per rank; no online migration</text>
+<text x="700" y="610" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#596F83" text-anchor="middle" dominant-baseline="central">Logical expert selection and weight values are unchanged; shared experts are not reordered</text>
+</svg>

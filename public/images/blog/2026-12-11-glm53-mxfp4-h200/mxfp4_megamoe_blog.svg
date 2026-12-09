@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="990" viewBox="0 0 1600 990" lang="en">
+<title>MXFP4 MegaMoE: Compute and Communication</title><desc>Native packed path for routed experts: FP8 dispatch, per-tile weight expansion, two WGMMA projections, and result combination.</desc>
+<rect width="100%" height="100%" fill="white" />
+<text x="800" y="42" font-family="Arial, Helvetica, sans-serif" font-size="34" fill="#17324D" text-anchor="middle" dominant-baseline="central">MXFP4 MegaMoE: Compute and Communication</text>
+<text x="800" y="88" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#596F83" text-anchor="middle" dominant-baseline="central">One cross-GPU route; each GPU exchanges activations and computes expert outputs.</text>
+<rect x="70" y="125" width="430" height="125" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="285.0" y="155.5" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">BF16 hidden states + routing</text>
+<text x="285.0" y="187.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">Pre-dispatch: quantize to FP8</text>
+<text x="285.0" y="219.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">Group128 along K; retain scales</text>
+<text x="905" y="169" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#2374B8" text-anchor="middle" dominant-baseline="central">Source GPU → Expert GPU</text>
+<text x="905" y="210" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">Local routes need no inter-GPU transfer</text>
+<rect x="1210" y="125" width="320" height="125" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="1370.0" y="155.5" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Resident expert weights</text>
+<text x="1370.0" y="187.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">MXFP4 + group32 scales</text>
+<text x="1370.0" y="219.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">Tiled layout at load time</text>
+<rect x="40" y="280" width="1520" height="680" rx="16" fill="#FFFFFF" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="800" y="311" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#17324D" text-anchor="middle" dominant-baseline="central">Fused MegaMoE: dispatch, compute, and combine advance as tiles become ready</text>
+<path d="M 285 250 L 285 360" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 290.0 351.0 L 285.0 360.0 Q 285 360 285.0 360.0 L 280.0 351.0" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="70" y="360" width="430" height="160" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="285.0" y="392.0" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Source GPU: prepare inputs</text>
+<text x="285.0" y="424.0" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">FP8 activations + scales</text>
+<text x="285.0" y="456.0" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">Expert IDs + routing weights</text>
+<text x="285.0" y="488.0" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">Publish dispatch metadata</text>
+<path d="M 500 405 L 650 405" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 641.0 400.0 L 650.0 405.0 Q 650 405 650.0 405.0 L 641.0 410.0" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="575" y="442" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#2374B8" text-anchor="middle" dominant-baseline="central">NVLink</text>
+<rect x="650" y="360" width="510" height="90" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="905.0" y="389.0" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Expert GPU: pull routed activations</text>
+<text x="905.0" y="421.0" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">Local token pool, grouped by expert</text>
+<path d="M 905 450 L 905 490" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 910.0 481.0 L 905.0 490.0 Q 905 490 905.0 490.0 L 900.0 481.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="650" y="490" width="510" height="95" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="905.0" y="521.5" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#17324D" text-anchor="middle" dominant-baseline="central">Gate / Up projection (W13)</text>
+<text x="905.0" y="553.5" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#596F83" text-anchor="middle" dominant-baseline="central">FP8 WGMMA, FP32 accumulation</text>
+<path d="M 905 585 L 905 625" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 910.0 616.0 L 905.0 625.0 Q 905 625 905.0 625.0 L 900.0 616.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="650" y="625" width="510" height="95" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="905.0" y="656.5" font-family="Arial, Helvetica, sans-serif" font-size="25" fill="#17324D" text-anchor="middle" dominant-baseline="central">SwiGLU → Apply routing weights</text>
+<text x="905.0" y="688.5" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#596F83" text-anchor="middle" dominant-baseline="central">Requantize activations: FP8, group128</text>
+<path d="M 905 720 L 905 760" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 910.0 751.0 L 905.0 760.0 Q 905 760 905.0 760.0 L 900.0 751.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="650" y="760" width="510" height="95" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="905.0" y="791.5" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#17324D" text-anchor="middle" dominant-baseline="central">Down projection (W2)</text>
+<text x="905.0" y="823.5" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#596F83" text-anchor="middle" dominant-baseline="central">FP8 WGMMA, FP32 accumulation → BF16</text>
+<path d="M 1370 250 L 1370 490" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1375.0 481.0 L 1370.0 490.0 Q 1370 490 1370.0 490.0 L 1365.0 481.0" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="1210" y="490" width="320" height="170" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="1370.0" y="527.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">Expand tiles on demand</text>
+<text x="1370.0" y="559.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">FP4 + scale → FP8</text>
+<text x="1370.0" y="591.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Feed WGMMA</text>
+<text x="1370.0" y="623.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Prepare W13 / W2 separately</text>
+<path d="M 1210 537 L 1160 537" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1169.0 542.0 L 1160.0 537.0 Q 1160 537 1160.0 537.0 L 1169.0 532.0" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1370 660 L 1370.0 795.0 Q 1370 807 1358.0 807.0 L 1160 807" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1169.0 812.0 L 1160.0 807.0 Q 1160 807 1160.0 807.0 L 1169.0 802.0" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="70" y="695" width="430" height="140" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="285.0" y="733.0" font-family="Arial, Helvetica, sans-serif" font-size="25" fill="#17324D" text-anchor="middle" dominant-baseline="central">Source GPU: combine results</text>
+<text x="285.0" y="765.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#596F83" text-anchor="middle" dominant-baseline="central">Accumulate top-k slots in FP32</text>
+<text x="285.0" y="797.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#596F83" text-anchor="middle" dominant-baseline="central">Routing weights already applied</text>
+<path d="M 650 807 L 587.0 807.0 Q 575 807 575.0 795.0 L 575.0 777.0 Q 575 765 563.0 765.0 L 500 765" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 509.0 770.0 L 500.0 765.0 Q 500 765 500.0 765.0 L 509.0 760.0" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="575" y="700" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#2374B8" text-anchor="middle" dominant-baseline="central">Return results</text>
+<text x="575" y="730" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#2374B8" text-anchor="middle" dominant-baseline="central">NVLink</text>
+<path d="M 285 835 L 285 870" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 290.0 861.0 L 285.0 870.0 Q 285 870 285.0 870.0 L 280.0 861.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="70" y="870" width="430" height="60" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="285.0" y="900.0" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#17324D" text-anchor="middle" dominant-baseline="central">Final BF16 output</text>
+</svg>
