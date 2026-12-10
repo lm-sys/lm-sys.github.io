@@ -510,7 +510,7 @@
    <text style="font-size: 12px; font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #596f83" x="414" y="57.816" transform="rotate(-0 414 57.816)" font-family="Arial, Helvetica, sans-serif">FP8 vs. MXFP4 | P: TP4/CP4/EP4; D: DPA4/EP4 | Static memory fraction: 85%</text>
   </g>
   <g id="text_51">
-   <text style="font-size: 12px; font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #596f83" x="414" y="491.436" transform="rotate(-0 414 491.436)" font-family="Arial, Helvetica, sans-serif">M = 1,000,000; KV capacity per P TP instance / D DP replica.</text>
+   <text style="font-size: 12px; font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #596f83" x="414" y="491.436" transform="rotate(-0 414 491.436)" font-family="Arial, Helvetica, sans-serif">M = 1,000,000; KV capacity per P TP instance / D DP replica; ratios use unrounded counts.</text>
   </g>
   <g id="text_52">
    <text style="font-size: 12px; font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #596f83" x="414" y="512.46" transform="rotate(-0 414 512.46)" font-family="Arial, Helvetica, sans-serif">Model memory: per-GPU difference before and after loading.</text>
