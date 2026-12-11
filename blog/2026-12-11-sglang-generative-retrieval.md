@@ -1,7 +1,7 @@
 ---
 title: "Generative Retrieval in SGLang: Production-Scale Constrained Beam Search"
 author: "NVIDIA and the SGLang team"
-date: "December 8, 2026"
+date: "December 11, 2026"
 previewImg: /images/blog/sglang-generative-retrieval/fig1-gr-overview.png
 type: blog
 ---
