@@ -24,7 +24,7 @@ Generative retrieval (GR) uses a language model to generate the IDs of catalog i
 
 Imagine the scenario where the recruiter types what they are looking for: *a senior backend engineer with distributed-systems depth, Kubernetes experience, and a preference for Austin*. Behind the search box, a model has less than a second to convert that intent into a pool of a thousand candidates worth reviewing, where each candidate must be a real valid member of the catalog.
 
-Now, some of those engineers list Kubernetes as a skill, while others describe the clusters they've built and operated. GR combines the boolean and semantic results, and ranks and reranks the results before the recruiter sees them.
+Now, some of those engineers list Kubernetes as a skill, while others describe the clusters they've built and operated. GR generates and adds another source of candidates. It then combines the boolean and semantic results, and ranks and reranks the results before the recruiter sees them.
 
 From the technical side, a common way to run embedding search is via a **two-tower model**. One encoder would turn profiles into vectors ahead of time so that when the recruiter searches, an **approximate nearest-neighbor (ANN)** index would find the nearby vectors and return their **item IDs** so the system can look up the corresponding profiles. Here, each profile gets one similarity score, so *a senior engineer with deep Kubernetes experience* can score highly even if they live outside Austin.
 
