@@ -123,7 +123,7 @@ The subtle part here is *scoring*. Since beams compete for slots, each beam then
 
 As the paper describes [[1]](https://arxiv.org/abs/2611.22309), after the first step, all beams of a request attend to the same prompt and differ only in a one- or two-token tail. Ordinary decode attention treats each beam as its own sequence, so the prompt is read once per beam.
 
-Shared-context attention [[1, §4]](https://arxiv.org/abs/2611.22309) applies the shared-prefix idea of prior work such as Hydragen [[4]](https://arxiv.org/abs/2402.05099) to beam groups. It tiles beam queries and reads the prompt's K/V once per tile; SGLang's kernel uses tiles of up to 128 beams. It attends each tail separately and combines the two with an online-softmax merge that is mathematically exact; results differ from other attention backends only by floating-point order. With 128-beam tiles, 2,000 beams need 16 prompt reads per step instead of 2,000, and the saving grows with prompt length and beam width.
+Shared-context attention <a class="cite-marker" href="https://arxiv.org/abs/2611.22309">[1, §4]</a> applies the shared-prefix idea of prior work such as Hydragen [[4]](https://arxiv.org/abs/2402.05099) to beam groups. It tiles beam queries and reads the prompt's K/V once per tile; SGLang's kernel uses tiles of up to 128 beams. It attends each tail separately and combines the two with an online-softmax merge that is mathematically exact; results differ from other attention backends only by floating-point order. With 128-beam tiles, 2,000 beams need 16 prompt reads per step instead of 2,000, and the saving grows with prompt length and beam width.
 
 <picture>
   <source media="print, (prefers-reduced-motion: reduce)" srcset="/images/blog/sglang-generative-retrieval/fig6-shared-context-attention.png">
@@ -145,7 +145,7 @@ First, the beam decoding path stopped waiting on the host. Inputs upload without
 
 ## Correctness and Limits
 
-The fast paths do not change what the model returns. In the paper, the trie artifact is checked against the catalog it encodes, and a dense-scoring oracle confirms that Trie-Head's compact scores match dense scoring [[1, §5.3; Appendix B]](https://arxiv.org/abs/2611.22309). A faster mode that approximates the full-vocabulary normalizer exists, but it is opt-in, never the default. Against the Python-CLP baseline, the paper reports full-beam SID set agreement of 97.50% for the Qualification Retrieval Platform and 93.58% for LinkedIn Hiring Assistant, averaged over 1,000 prompts per workload. Set agreement is not a bitwise-equivalence guarantee: the differences come from floating-point summation order, which reorders near-tied beams at the cutoff, and every returned ID is a valid catalog item.
+The fast paths do not change what the model returns. In the paper, the trie artifact is checked against the catalog it encodes, and a dense-scoring oracle confirms that Trie-Head's compact scores match dense scoring <a class="cite-marker" href="https://arxiv.org/abs/2611.22309">[1, §5.3; Appendix B]</a>. A faster mode that approximates the full-vocabulary normalizer exists, but it is opt-in, never the default. Against the Python-CLP baseline, the paper reports full-beam SID set agreement of 97.50% for the Qualification Retrieval Platform and 93.58% for LinkedIn Hiring Assistant, averaged over 1,000 prompts per workload. Set agreement is not a bitwise-equivalence guarantee: the differences come from floating-point summation order, which reorders near-tied beams at the cutoff, and every returned ID is a valid catalog item.
 
 There are limits today. Beam search is exposed on the native API, not yet the OpenAI-compatible one. SIDs have a fixed depth, so `max_new_tokens` must equal the number of codebooks. Beam decode graphs replay one fixed width per server until mixed-width replay lands. Beam search does not yet combine with speculative decoding, prefill-decode disaggregation, or DP attention, and constraints a trie cannot express, such as per-request eligibility, still need a custom logit processor. Most of these are on the roadmap under [What's Next](#whats-next-and-how-to-contribute).
 
@@ -226,7 +226,7 @@ Finally, we thank Lingyan Hao from SGLang and Lomis Chen from NVIDIA for bringin
 
 ## Benchmark Setup
 
-**Production-derived replays, as reported in the paper** [[1, §6.1, Table 1; Appendix C, Table 10]](https://arxiv.org/abs/2611.22309):
+**Production-derived replays, as reported in the paper** <a class="cite-marker" href="https://arxiv.org/abs/2611.22309">[1, §6.1, Table 1; Appendix C, Table 10]</a>:
 
 - **Hardware:** one H200 per run, with BF16 weights and KV cache.
 - **Qualification Retrieval Platform:** 0.6B model, B = 1,800, a dense trie over 3 codebooks of 256 codes, and 1,653-token prompts on average, with prefix caching on.
