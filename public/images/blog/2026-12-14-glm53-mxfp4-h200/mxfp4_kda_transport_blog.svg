@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="685" viewBox="0 0 1240 685" lang="en">
+<title>KDA Input Preparation: Quantization Before vs. After Communication</title><desc>Two FP8 input paths. Quantize locally before communication, gather data and scales separately, then restore token order together.</desc>
+<rect width="100%" height="100%" fill="white" />
+<text x="620" y="40" font-family="Arial, Helvetica, sans-serif" font-size="31" fill="#17324D" text-anchor="middle" dominant-baseline="central">KDA: Quantize Before Communication to Avoid Repeated Work</text>
+<text x="620" y="80" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Example: CP4, 32K tokens, hidden = 4096; both paths feed FP8 GEMM</text>
+<text x="620" y="124" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#596F83" text-anchor="middle" dominant-baseline="central">Quantize after communication: every rank processes all inputs</text>
+<rect x="40" y="160" width="200" height="140" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="140.0" y="215.5" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">Local BF16 shard</text>
+<text x="140.0" y="244.5" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Full hidden vector</text>
+<path d="M 247 230 L 273 230" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 264.0 225.0 L 273.0 230.0 Q 273 230 273.0 230.0 L 264.0 235.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="280" y="160" width="200" height="140" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="380.0" y="201.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">BF16 AllGather</text>
+<text x="380.0" y="230.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Gather all tokens</text>
+<text x="380.0" y="259.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">8192 B/token</text>
+<path d="M 487 230 L 513 230" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 504.0 225.0 L 513.0 230.0 Q 513 230 513.0 230.0 L 504.0 235.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="520" y="160" width="200" height="140" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="620.0" y="201.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">CP reorder</text>
+<text x="620.0" y="230.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Restore token order</text>
+<text x="620.0" y="259.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">BF16 intermediate</text>
+<path d="M 727 230 L 753 230" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 744.0 225.0 L 753.0 230.0 Q 753 230 753.0 230.0 L 744.0 235.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="760" y="160" width="200" height="140" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="860.0" y="201.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">Quantize tokens</text>
+<text x="860.0" y="230.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">All inputs per rank</text>
+<text x="860.0" y="259.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">FP8 + FP32 scales</text>
+<path d="M 967 230 L 993 230" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 984.0 225.0 L 993.0 230.0 Q 993 230 993.0 230.0 L 984.0 235.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="1000" y="160" width="200" height="140" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="1100.0" y="215.5" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">FP8 GEMM</text>
+<text x="1100.0" y="244.5" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Projection</text>
+<text x="620" y="384" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#158579" text-anchor="middle" dominant-baseline="central">Quantize before communication: each rank processes its local shard</text>
+<rect x="40" y="420" width="200" height="140" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="140.0" y="475.5" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">Local BF16 shard</text>
+<text x="140.0" y="504.5" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Full hidden vector</text>
+<path d="M 247 490 L 273 490" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 264.0 485.0 L 273.0 490.0 Q 273 490 273.0 490.0 L 264.0 495.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="280" y="420" width="200" height="140" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="380.0" y="461.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">Quantize locally</text>
+<text x="380.0" y="490.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Local tokens only</text>
+<text x="380.0" y="519.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">FP8 + FP32 scales</text>
+<path d="M 487 490 L 513 490" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 504.0 485.0 L 513.0 490.0 Q 513 490 513.0 490.0 L 504.0 495.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="520" y="420" width="200" height="140" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="620.0" y="461.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">FP8 + scales</text>
+<text x="620.0" y="490.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Two AllGathers</text>
+<text x="620.0" y="519.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">4100 B/token</text>
+<path d="M 727 490 L 753 490" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 744.0 485.0 L 753.0 490.0 Q 753 490 753.0 490.0 L 744.0 495.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="760" y="420" width="200" height="140" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="860.0" y="461.0" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">CP reorder</text>
+<text x="860.0" y="490.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Align data + scales</text>
+<text x="860.0" y="519.0" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Restore token order</text>
+<path d="M 967 490 L 993 490" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 984.0 485.0 L 993.0 490.0 Q 993 490 993.0 490.0 L 984.0 495.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="1000" y="420" width="200" height="140" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="1100.0" y="475.5" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">FP8 GEMM</text>
+<text x="1100.0" y="504.5" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Projection</text>
+<text x="620" y="625" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#158579" text-anchor="middle" dominant-baseline="central">Quantized rows per rank: 32K → 8K; communication payload ≈ 50% lower</text>
+</svg>
