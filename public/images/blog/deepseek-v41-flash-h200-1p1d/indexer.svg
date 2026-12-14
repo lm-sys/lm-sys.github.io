@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 320" width="1080" height="320" role="img" aria-labelledby="title">
+  <title id="title">Eligible DSpark verification rows share a key tile for FP8 scoring</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#506984"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="320" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#163049">
+    <rect x="22" y="120" width="188" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="116" y="154" font-size="21" font-weight="600" fill="#164992">Verification</text>
+    <text x="116" y="180" font-size="18" font-weight="400" fill="#164992">Same request</text>
+    <rect x="246" y="120" width="170" height="80" rx="12" fill="#fff2dd" stroke="#e5b269" stroke-width="2"/>
+    <text x="331" y="154" font-size="21" font-weight="600" fill="#874d10">Candidate</text>
+    <text x="331" y="180" font-size="18" font-weight="400" fill="#874d10">mask?</text>
+    <rect x="475" y="30" width="203" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="576.5" y="64" font-size="21" font-weight="600" fill="#075f57">Grouped scorer</text>
+    <text x="576.5" y="90" font-size="18" font-weight="400" fill="#075f57">FP8 queries</text>
+    <rect x="475" y="210" width="203" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="576.5" y="257" font-size="21" font-weight="600" fill="#19344e">Balanced scorer</text>
+    <rect x="754" y="30" width="196" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="852" y="77" font-size="21" font-weight="600" fill="#164992">Shared K tile</text>
+    <rect x="734" y="155" width="182" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="825" y="189" font-size="21" font-weight="600" fill="#19344e">Scores</text>
+    <text x="825" y="215" font-size="18" font-weight="400" fill="#19344e">Per query</text>
+    <rect x="954" y="155" width="104" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="1006" y="202" font-size="21" font-weight="600" fill="#075f57">Top-k</text>
+    <path d="M210 160 L244 160" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M331 120 V70 H473" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="402" y="57" font-size="17" font-weight="600" fill="#163049">Eligible</text>
+    <path d="M331 200 V250 H473" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="398" y="237" font-size="17" font-weight="600" fill="#163049">Masked</text>
+    <path d="M754 70 L680 70" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M577 110 V175 H732" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M678 250 H700 V216 H732" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M916 195 L952 195" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+  </g>
+</svg>

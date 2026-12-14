@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 554" width="1080" height="554" role="img" aria-labelledby="title">
+  <title id="title">Decode overlaps preparation of the next Mooncake GET with the current read</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#506984"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="554" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#163049">
+    <rect x="31" y="18" width="258" height="58" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="160" y="54" font-size="21" font-weight="600" fill="#19344e">Prefill</text>
+    <rect x="417" y="18" width="258" height="58" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="546" y="54" font-size="21" font-weight="600" fill="#164992">Decode / Linker</text>
+    <rect x="791" y="18" width="258" height="58" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="920" y="54" font-size="21" font-weight="600" fill="#075f57">Mooncake</text>
+    <path d="M160 76 V530" stroke="#9ab0c3" stroke-dasharray="5 5" stroke-width="2"/>
+    <path d="M546 76 V530" stroke="#9ab0c3" stroke-dasharray="5 5" stroke-width="2"/>
+    <path d="M920 76 V530" stroke="#9ab0c3" stroke-dasharray="5 5" stroke-width="2"/>
+    <rect x="313" y="95" width="466" height="48" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="546" y="126" font-size="21" font-weight="600" fill="#164992">Match local prefix and reserve slots</text>
+    <path d="M546 190 L920 190" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="733" y="179" font-size="19" font-weight="600" fill="#163049">GET component 1</text>
+    <rect x="324" y="209" width="444" height="48" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="546" y="240" font-size="21" font-weight="600" fill="#075f57">Prepare component 2 during GET 1</text>
+    <path d="M920 295 L546 295" fill="none" stroke="#506984" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+    <text x="733" y="284" font-size="19" font-weight="600" fill="#163049">Complete GET 1</text>
+    <path d="M546 339 L920 339" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="733" y="328" font-size="19" font-weight="600" fill="#163049">GET component 2</text>
+    <path d="M920 383 L546 383" fill="none" stroke="#506984" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+    <text x="733" y="372" font-size="19" font-weight="600" fill="#163049">Complete GET 2</text>
+    <rect x="320" y="397" width="452" height="48" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="546" y="428" font-size="21" font-weight="600" fill="#164992">Confirm restored prefix across ranks</text>
+    <path d="M546 482 L160 482" fill="none" stroke="#506984" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+    <text x="353" y="472" font-size="18" font-weight="600" fill="#163049">Report reusable prefix length</text>
+    <path d="M160 526 L546 526" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="353" y="515" font-size="18" font-weight="600" fill="#163049">Transfer remaining KV</text>
+  </g>
+</svg>

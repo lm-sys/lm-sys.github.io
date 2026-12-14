@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 340" width="1080" height="340" role="img" aria-labelledby="title">
+  <title id="title">Prefill and Decode placement across eight H200 GPUs</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#506984"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="340" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#163049">
+    <rect x="26" y="127" width="126" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="89" y="174" font-size="21" font-weight="600" fill="#19344e">Router</text>
+    <rect x="200" y="116" width="270" height="102" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="335" y="161" font-size="21" font-weight="600" fill="#164992">Prefill · GPUs 0–3</text>
+    <text x="335" y="187" font-size="18" font-weight="400" fill="#164992">Interleaved CP · TP4 · EP4</text>
+    <rect x="613" y="116" width="270" height="102" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="748" y="161" font-size="21" font-weight="600" fill="#075f57">Decode · GPUs 4–7</text>
+    <text x="748" y="187" font-size="18" font-weight="400" fill="#075f57">Attention DP4 · TP4 · EP4</text>
+    <rect x="930" y="127" width="124" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="992" y="174" font-size="21" font-weight="600" fill="#19344e">Tokens</text>
+    <path d="M152 167 L198 167" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M470 167 L611 167" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="541" y="138" font-size="18" font-weight="600" fill="#163049">Mooncake</text>
+    <text x="541" y="194" font-size="17" font-weight="600" fill="#163049">KV + state</text>
+    <path d="M883 167 L928 167" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <rect x="211" y="21" width="248" height="56" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="335" y="56" font-size="21" font-weight="600" fill="#164992">§2  Tail graph</text>
+    <rect x="560" y="21" width="378" height="56" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="749" y="56" font-size="21" font-weight="600" fill="#075f57">§3  Indexer   ·   §6  MegaGate</text>
+    <path d="M335 77 L335 114" fill="none" stroke="#506984" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+    <path d="M748 77 L748 114" fill="none" stroke="#506984" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+    <rect x="255" y="262" width="572" height="56" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="541" y="297" font-size="21" font-weight="600" fill="#19344e">§4  MegaMoE   ·   §5  MegaMHC</text>
+    <path d="M335 262 L335 220" fill="none" stroke="#506984" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+    <path d="M748 262 L748 220" fill="none" stroke="#506984" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 304" width="1080" height="304" role="img" aria-labelledby="title">
+  <title id="title">Prefill selects a captured tail graph or falls back to eager execution</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#506984"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="304" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#163049">
+    <rect x="22" y="110" width="177" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="110.5" y="144" font-size="21" font-weight="600" fill="#164992">Prefix layers</text>
+    <text x="110.5" y="170" font-size="18" font-weight="400" fill="#164992">Breakable graph</text>
+    <rect x="235" y="110" width="180" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="325" y="144" font-size="21" font-weight="600" fill="#19344e">Eager update</text>
+    <text x="325" y="170" font-size="18" font-weight="400" fill="#19344e">KV metadata</text>
+    <rect x="451" y="110" width="175" height="80" rx="12" fill="#fff2dd" stroke="#e5b269" stroke-width="2"/>
+    <text x="538.5" y="144" font-size="21" font-weight="600" fill="#874d10">Tail bucket</text>
+    <text x="538.5" y="170" font-size="18" font-weight="400" fill="#874d10">Captured?</text>
+    <rect x="680" y="25" width="225" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="792.5" y="59" font-size="21" font-weight="600" fill="#075f57">Map valid CP rows</text>
+    <text x="792.5" y="85" font-size="18" font-weight="400" fill="#075f57">Replay tail graph</text>
+    <rect x="680" y="196" width="225" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="792.5" y="243" font-size="21" font-weight="600" fill="#19344e">Eager tail</text>
+    <rect x="936" y="110" width="122" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="997" y="144" font-size="21" font-weight="600" fill="#164992">Logits</text>
+    <text x="997" y="170" font-size="18" font-weight="400" fill="#164992">DSpark state</text>
+    <path d="M199 150 L233 150" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M415 150 L449 150" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M538 110 V65 H678" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M538 190 V236 H678" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="596" y="53" font-size="17" font-weight="600" fill="#163049">Yes</text>
+    <text x="596" y="224" font-size="17" font-weight="600" fill="#163049">No</text>
+    <path d="M905 65 H997 V108" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M905 236 H997 V192" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+  </g>
+</svg>
