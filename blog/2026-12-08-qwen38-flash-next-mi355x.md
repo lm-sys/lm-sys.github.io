@@ -6,384 +6,347 @@ previewImg: /images/blog/qwen38-flash-next-mi355x/inferencex_qwen3.8_flash_next.
 type: blog
 ---
 
-Qwen3.8-Flash-Next is an efficient, open-weight MoE model, previewing the next-generation Qwen4 architecture. It has gained significant attention in the open-source community due to its strong coding and agentic capabilities, ultra-sparse architecture, and innovations such as Gated DeltaNet (GDN) and Qwen Sparse Attention (QSA) for efficient long-context inference. Given these strengths, enabling and optimizing Qwen3.8-Flash-Next inference on AMD Instinct™ GPUs is important. In this blog post, we demonstrate how to optimize its inference performance in SGLang on AMD GPUs. We benchmark inference performance using InferenceX AgentX, which replays realistic multi-turn agentic coding workloads and measures throughput and interactivity across different concurrency levels. Our optimized implementation delivers strong inference performance on AMD Instinct MI355X GPUs across all tested concurrency levels.
+On a single AMD Instinct™ MI355X GPU, we served Qwen3.8-Flash-Next with SGLang at a total throughput of **232,600 tokens/s** across 80 concurrent coding agents. With one agent, P90 interactivity reached **391 tokens/s per user**. We measured both on InferenceX AgentX, which replays multi-turn coding sessions.
 
-This post explores how we serve and optimize Qwen3.8-Flash-Next on AMD Instinct MI355X GPUs using SGLang. We begin with our latest InferenceX AgentX benchmark results, followed by a brief introduction of the model architecture, key kernel optimizations for MI355X, including grid sizing for 256 CUs, kernel fusion, and MFMA-native layouts, and the monokernel for low concurrency. All results can be reproduced using the commands provided in the [SGLang cookbook](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen3.8-Flash-Next#hw=mi355x&variant=default&quant=mxfp4&strategy=balanced&nodes=single&pleOffload=auto).
+Qwen3.8-Flash-Next is an open-weight mixture-of-experts (MoE) model that previews the Qwen4 architecture. It combines strong coding and agentic capabilities with an ultra-sparse architecture. Gated DeltaNet (GDN) and Qwen Sparse Attention (QSA) help keep inference efficient as the context grows over many turns.
 
-## Performance
+At AMD, we worked with the SGLang community to optimize Qwen3.8-Flash-Next for both interactive coding and high-throughput serving. We tuned kernel grids for the MI355X's 256 compute units, mapped matrix operations to its MFMA instructions, and fused multiple layers into a FlyDSL monokernel for low concurrency. You can reproduce our AgentX results with the commands in the [SGLang cookbook](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen3.8-Flash-Next#hw=mi355x&variant=default&quant=mxfp4&strategy=balanced&nodes=single&pleOffload=auto).
 
-We use InferenceX AgentX to evaluate inference performance, as InferenceX is a public benchmarking platform that enables fair comparisons across different hardware architectures using standardized workloads and configurations. AgentX provides realistic multi-turn agentic coding workloads that capture long-context requests, prefix caching, and subagent interactions. Its total throughput per GPU and interactivity metrics allow us to assess serving performance across different concurrency levels, reflecting real-world agentic workloads.
+## Throughput and interactivity on InferenceX AgentX
 
-As shown in Figure 1, we ran Qwen3.8-Flash-Next on one MI355X at concurrency 1, 2, 12, 24, 48 and 80 on the SGLang ROCm image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261202. Each point replays recorded coding-agent sessions from the InferenceX AgentX trace set for 3,600 s. Speculative decoding uses native MTP with 3 draft steps (4 draft tokens), and, as InferenceX AgentX requires, verification uses a synthetic acceptance length of **2.32 tokens per verify step**: the [golden value](https://github.com/SemiAnalysisAI/InferenceX/blob/main/inferencex-e2e/infx/golden_al_distribution/qwen3.8-flash-next-fp8__mtp__native__default-default.yaml) InferenceX measured for 3 MTP tokens on SPEED-Bench coding prompts. The interactivity numbers, especially at low concurrency, therefore reflect this acceptance length rather than one measured on the AgentX traces. The NVIDIA B200 and B300 points use the same setting, with the golden value for their own draft length. Total throughput per GPU rises from 16.4k to 232.6k tok/s as concurrency grows, while per-user interactivity ranges from ~391 to ~27 tok/s/user. At low concurrency the monokernel drives interactivity; at high concurrency kernel fusion and HiCache keep throughput scaling.
+The AgentX traces include long prompts with shared prefixes and calls to subagents. We replayed them for an hour at each of six concurrency levels (1, 2, 12, 24, 48 and 80 agents). Total throughput counts both input and output tokens per GPU.
 
-![InferenceX AgentX: token throughput per chip vs. P90 interactivity](/images/blog/qwen38-flash-next-mi355x/inferencex_qwen3.8_flash_next.png)
+AgentX [calculates P90 interactivity](https://github.com/SemiAnalysisAI/InferenceX/blob/5f14ee3db67556db26abd0117f6a1ab750ca17d2/inferencex-e2e/infx/results/agentic/request_metrics.py) as the reciprocal of the 90th-percentile inter-token latency in seconds. It measures how fast a user receives output tokens.
 
-<p style="text-align: center;"><em>Figure 1: Screenshot of InferenceX AgentX Qwen3.8-Flash-Next performance: total throughput per GPU against interactivity across concurrency 1–80, comparing NVIDIA B200, NVIDIA B300, and AMD MI355X. Screenshot captured on December 7, 2026.</em></p>
+We used native multi-token prediction (MTP) with 3 draft steps (4 draft tokens). For this configuration, AgentX uses a synthetic acceptance length of [2.32 tokens per verification step](https://github.com/SemiAnalysisAI/InferenceX/blob/main/inferencex-e2e/infx/golden_al_distribution/qwen3.8-flash-next-fp8__mtp__native__default-default.yaml). InferenceX measured that average on SPEED-Bench coding prompts. Interactivity depends on that assumption, especially with one or two agents. The NVIDIA B200 and B300 runs use the corresponding average for each draft length.
 
-At high concurrency (24–80), the workload is dominated by long, largely shared prompts, so prefill speed and cache capacity matter as much as decode speed. Our MI355X run reaches about 125k tokens/s per chip at conc=24 and about 232k at conc=80, matching or exceeding B300 at the same P90 interactivity and staying well above B200. At low concurrency (1–2), decoding is bound by kernel launches, not arithmetic: one decode step took about 14 ms across more than 1,600 small kernels. Our monokernel, a persistent FlyDSL kernel that runs a full MTP verify step in 13 launches, cuts that to about 4 ms. At one agent, MI355X reaches about 391 tokens/s/user of P90 interactivity at about 16.4k tokens/s per chip on a single GPU (TP1). At a similar interactivity (about 370 tokens/s/user), B300 delivers only about 5k tokens/s per chip. The B300 point at this interactivity is served by 4 GPUs (TP4), so its per-chip throughput is divided across four chips, while MI355X serves the same single agent with one. We will give more details about the optimizations in the following sections.
+![Total throughput per GPU versus P90 interactivity on MI355X, B300 and B200](/images/blog/qwen38-flash-next-mi355x/inferencex_qwen3.8_flash_next.png)
 
-## Qwen3.8-Flash-Next Model Architecture
+<p style="text-align: center;"><em>Figure 1. InferenceX AgentX results for Qwen3.8-Flash-Next in SGLang, captured December 7, 2026.</em></p>
 
-<img src="/images/blog/qwen38-flash-next-mi355x/architecture.png" alt="Qwen3.8-Flash-Next Model Architecture" style="display:block; margin-left: auto; margin-right: auto; width: 80%;"></img>
+At the one-agent point on the right of Figure 1, total throughput on the MI355X (TP1) was 16,400 tokens/s. The closest B300 point was about 370 tokens/s per user and 5,000 tokens/s per GPU. The [B300 benchmark](https://github.com/SemiAnalysisAI/InferenceX/pull/4683) used both one- and four-GPU configurations at low concurrency. The chart doesn't show which one produced that point.
 
-<p style="text-align: center;"><em>Figure 2: Qwen3.8-Flash-Next model architecture</em></p>
+As we increased concurrency from 24 to 80 agents, MI355X throughput rose from about 125,000 to 232,600 tokens/s. At 80 agents, P90 interactivity was about 27 tokens/s per user. Across that range, the MI355X matched or exceeded B300 throughput at comparable interactivity and stayed above the B200 curve.
 
-Figure 2 shows the main building blocks of the model:
+At high concurrency, long prompts with shared prefixes accounted for most of the work. Prefill speed and cache capacity mattered as much as decode speed. We used HiCache to offload KV data to host memory at 48 and 80 agents. For one or two agents, we fused multiple layers into a single kernel to shorten each verification step.
 
-- **Gated DeltaNet.** 36 of the 48 layers use Gated DeltaNet, a linear-attention layer with a fixed-size recurrent state per request, so its decode cost does not grow with context.
-- **Qwen Sparse Attention.** The other 12 use Qwen Sparse Attention: each query attends to a learned selection of past positions, with 24 query heads sharing 2 KV heads of dimension 256.
-- **Hyper-connections.** Instead of one residual stream, the model keeps 4 streams of width 2,560. Before every block a gated mix collapses them into one input. It is small but runs in every layer at every step.
-- **Native MTP.** A built-in draft layer proposes tokens for speculative decoding, verified by the target in one forward pass.
+## Model architecture and checkpoint
 
-### The Checkpoint: MXFP4 Experts with AMD Quark
+Qwen3.8-Flash-Next has 48 layers in 12 blocks. In each block, three Gated DeltaNet layers feed into one Qwen Sparse Attention layer.
 
-For AMD Instinct GPUs, we quantized the Qwen3.8-Flash-Next model weights using [AMD Quark](https://github.com/amd/quark), a model optimization toolkit that supports post-training quantization for efficient inference on AMD hardware. The resulting quantized model reduces GPU memory consumption and improves inference efficiency. In our experiments, we serve [amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8](https://huggingface.co/amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8).
+<img src="/images/blog/qwen38-flash-next-mi355x/architecture.png" alt="Three Gated DeltaNet layers and one Qwen Sparse Attention layer form a block. Four residual streams run through the block." style="display:block; margin-left: auto; margin-right: auto; width: 80%;" />
 
-The quantized checkpoint occupies approximately 116 GB, fitting comfortably on a single AMD Instinct MI355X GPU (288 GB HBM3E) while leaving enough memory for a large KV cache, enabling higher concurrency and more efficient inference serving. The MTP draft model is quantized using the same approach as the target model, allowing its MoE layers to benefit from the same optimized MXFP4 kernels.
+<p style="text-align: center;"><em>Figure 2. One of the 12 blocks in Qwen3.8-Flash-Next.</em></p>
 
-## Kernel Optimization
+Each of the 36 GDN layers keeps a fixed-size recurrent state per request, so its decode cost stays constant as the context grows. In the 12 QSA layers, a learned indexer selects past positions for each query. The 24 query heads share two KV heads of dimension 256.
 
-To find where decode and prefill time went on MI355X, we captured Perfetto traces with `rocprofv3`, ranked the kernels by GPU time, and profiled the hottest ones with `rocprof-compute`. The math in these kernels was correct; what made them slow fell into three categories: a kernel shape that left most CUs idle, matrix-core (MFMA) work issued several times over, and a fused kernel that was silently skipped on ROCm. The following sections walk through one representative case of each, showing the problem, the fix, and how both look in rocprof.
+The model carries four residual streams of width 2,560 through all 48 layers. A gated hyper-connection (HC) mixes the four streams into one input before attention and again before the MoE. The mix is small, but we pay for it twice per layer on every step.
 
-### 1. Kernel Shape: QSA Sparse Decode Did Not Fit the GPU
+For speculative decoding, a built-in MTP layer drafts tokens that the target model verifies in one forward pass. We used [AMD Quark](https://github.com/amd/quark) to quantize the MoE experts in both the draft and target models to MXFP4 so they can use the same kernels. The [checkpoint](https://huggingface.co/amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8) takes about 116 GB of the MI355X's 288 GB of HBM3E, leaving room for a large KV cache.
 
-First, we noticed that SGLang used `_sparse_gqa_chunk_prefill`, a Triton
-*prefill* kernel, for QSA decode, and that GPU utilization during decode was
-low. Looking at the kernel's shape, we found that it filled only a small
-fraction of the CUs.
+## Profiling decode on the MI355X
 
-MI355X has **256 CUs**, each with room for 32 waves. The kernel launches one
-workgroup of 8 waves per query row and KV head, so each row gets only
-2 workgroups. A row is one query token: in plain decode each request
-contributes one row, and in an MTP verify step (3 draft steps, 4 draft tokens,
-as in the InferenceX runs) each request contributes 4, so concurrency c gives
-4c rows. In this section, *batch* means the number of query rows. Table 1
-shows what this means at 8 and 16 rows:
+We captured Perfetto traces with `rocprofv3`, ranked the kernels by GPU time, and profiled the most expensive ones with `rocprof-compute`. Each of the three changes below has its own AgentX benchmark with a separate baseline and concurrency level.
 
-| Rows (batch) | Workgroups | CUs with work | Waves launched (of 8,192 slots) | CU Utilization | Kernel time |
-|---|---:|---:|---:|---:|---:|
-| 8 | 16 | **16 of 256** (6%) | 128 | **5.4%** | 69.5 µs |
-| 16 | 32 | **32 of 256** (13%) | 256 | **10.8%** | 69.7 µs |
+### 1. QSA decode left 240 of 256 compute units idle at batch 8
 
-<p style="text-align: center;"><em>Table 1: Workgroups, busy CUs and CU Utilization of <code>_sparse_gqa_chunk_prefill</code> at 8 and 16 query rows (for example, MTP verify at concurrency 2 and 4)</em></p>
+SGLang used `_sparse_gqa_chunk_prefill`, a Triton prefill kernel, for QSA decode.
+At a batch of 8, it ran for 69.5 µs. Doubling the batch barely changed the
+time (69.7 µs).
 
-At 8 rows, 240 of the 256 CUs sit idle for the entire 70 µs; at 16 rows,
-224 do. Each CU that does have work holds a single workgroup, filling 8 of its
-32 wave slots. Doubling the rows doubles the number of busy CUs but leaves the
-kernel time unchanged, because each workgroup still walks through all of its
-positions alone.
+Here, *batch* counts query rows, one per query token. In ordinary decode,
+each request contributes one row. With our MTP settings, each request
+contributes four rows per verification step, so two requests give us 8 rows.
 
-#### A Prefill Kernel on a Decode-Sized Problem
+The MI355X has 256 compute units (CUs), each with room for 32 waves.
+The kernel launches one workgroup of 8 waves per query row and KV head.
+With two KV heads, that's just 16 workgroups for 8 rows.
 
-At decode, each row is a single query token: 24 query heads (12 per KV head,
-GQA) attend to the 2,051 selected positions of their KV head. The kernel
-therefore has three dimensions: **rows** (1–128), **KV heads** (2) and
-**positions** (2,051). `_sparse_gqa_chunk_prefill` runs here with a query
-length of 1 and puts only the first two dimensions in the grid, which gives the
-launch configuration in Table 2:
+| Triton kernel | 8 query rows | 16 query rows |
+|---|---:|---:|
+| Workgroups | 16 | 32 |
+| CUs with work | 16 of 256 (6%) | 32 of 256 (13%) |
+| Waves launched (8,192 slots) | 128 | 256 |
+| CU utilization | 5.4% | 10.8% |
+| Kernel time | 69.5 µs | 69.7 µs |
 
-| Level | Before (Triton) |
-|---|---|
-| Grid | rows × KV heads = **16 workgroups** |
-| Workgroup | **8 waves** |
-| Tile | **16 rows × 32 tokens** (12 GQA heads padded to 16) |
-| Loop | **65 steps** of 32 positions per workgroup |
+<p style="text-align: center;"><em>Table 1. The Triton kernel at 8 and 16 query rows, corresponding to MTP verification at concurrency 2 and 4.</em></p>
 
-<p style="text-align: center;"><em>Table 2: Launch configuration of the Triton kernel at batch 8</em></p>
+At 8 rows, 240 of the 256 CUs sit idle for the entire 70 µs. At 16 rows,
+224 do. Doubling the batch keeps twice as many CUs busy, but each workgroup
+still has to walk through all 2,051 selected positions on its own. It takes
+128 rows to give every CU a workgroup.
 
-This leads to three problems:
+Each busy CU runs just one workgroup, filling 8 of its 32 wave slots.
+The kernel pads the 12 query heads that share a KV head to 16. All 16
+fit in one matrix fused multiply-add (MFMA) tile, so all 8 waves compute
+the same attention scores. For every 32 positions, the workgroup issues
+144 MFMAs where it needs 32.
 
-1. **The grid follows the problem, not the GPU.** With only 2 KV heads,
-   batch 1 launches just 2 workgroups, and the kernel fills all 256 CUs only
-   at batch 128.
-2. **The largest dimension is a loop.** Each workgroup walks through all
-   2,051 positions.
-3. **The same calculations run many times.** A 16-row tile is a single MFMA
-   tile, so the 8 waves of a workgroup cannot split it: **all 8 compute the
-   same scores**. For every 32 positions, the workgroup issues 144 MFMAs where
-   32 are needed — 4.5× too many (the same mistake we will see in the HC
-   kernel).
+#### Splitting the KV positions across workgroups
 
-#### Splitting the Positions Across the GPU
+We split the loop over 2,051 positions across multiple workgroups. At
+batch 8, we use 11 splits per row and KV head, so the grid grows from
+16 to 176 workgroups. Each workgroup has 4 waves, and each wave handles
+a different set of 16 positions. Three rounds cover up to 192 positions
+per split.
 
-The FlyDSL kernel ([ROCm/aiter#6670](https://github.com/ROCm/aiter/pull/6670), used for QSA decode on gfx950 since
-[sgl-project/sglang#45196](https://github.com/sgl-project/sglang/pull/45196)) splits each row's positions into `num_splits` pieces
-(computed from the number of CUs) and assigns one workgroup to each piece.
-Every workgroup writes a partial result (`O`, max `m`, sum `l`), and a small
-reduce kernel merges the partials the same way online softmax does. Table 3
-shows the new launch configuration at batch 8, and Figure 3 compares how the
-positions of one row and KV head are distributed before and after.
+[AITER's FlyDSL kernel](https://github.com/ROCm/aiter/pull/6670) chooses
+`num_splits` based on the CU count and batch size. Each workgroup writes
+a partial output `O`, a maximum `m` and a sum `l`. A reduction kernel
+merges the partials using the online softmax formula.
+[SGLang uses this split-KV kernel for QSA decode on gfx950](https://github.com/sgl-project/sglang/pull/45196).
 
-| Level | After (FlyDSL), batch 8 |
-|---|---|
-| Grid | rows × KV heads × `num_splits` = 8 × 2 × 11 = **176 workgroups** |
-| Workgroup | **4 waves** |
-| Tile | per wave **16 tokens × 16 heads**, one 16 × 16 × 32 MFMA tile |
-| Loop | 192 positions per split = **3 rounds** of 4 waves × 16 tokens |
+| Launch configuration | Triton | FlyDSL split-KV |
+|---|---|---|
+| Grid | 8 rows × 2 KV heads | 8 rows × 2 KV heads × 11 splits |
+| Workgroups | 16 | 176 |
+| Waves per workgroup | 8 | 4 |
+| Tile | 16 heads × 32 positions | 16 heads × 16 positions per wave (one 16 × 16 × 32 MFMA tile) |
+| Loop per workgroup | 65 steps of 32 positions | 3 rounds of 64 positions |
 
-<p style="text-align: center;"><em>Table 3: Launch configuration of the FlyDSL split-KV kernel at batch 8</em></p>
+<p style="text-align: center;"><em>Table 2. QSA decode at batch 8 before and after splitting the KV positions.</em></p>
 
 ![QSA decode work split at batch 8, before and after split-KV](/images/blog/qwen38-flash-next-mi355x/shape_qsa_split_kv.svg)
 
-<p style="text-align: center;"><em>Figure 3: Work split of one row and KV head, and the resulting CU occupancy at batch 8, before (Triton) and after (FlyDSL split-KV)</em></p>
+<p style="text-align: center;"><em>Figure 3. How the two kernels divide the work for one query row and one KV head at batch 8.</em></p>
 
-![QSA attention kernel CU utilization vs batch](/images/blog/qwen38-flash-next-mi355x/shape_qsa_batch.png)
+![CU utilization for Triton and FlyDSL at batch sizes 1 through 128](/images/blog/qwen38-flash-next-mi355x/shape_qsa_batch.png)
 
-<p style="text-align: center;"><em>Figure 4: CU Utilization of the QSA attention kernel across batch sizes, before and after split-KV (rocprof-compute)</em></p>
+<p style="text-align: center;"><em>Figure 4. QSA decode at a 32K context length. Labels give the number of workgroups at each batch size (<code>rocprof-compute</code>).</em></p>
 
-As Figure 4 shows, with split-KV CU utilization no longer tracks the batch
-size alone. Before
-the change, it follows the workgroup count and reaches the full GPU only at
-batch 128; after it, utilization is 46% at batch 8 and above 70% from batch 32
-onward. At batch 1 it stays at 8%, because the 128-position minimum per split
-caps the grid at 34 workgroups.
+At batch 8, CU utilization rose from 5.4% to about 46%. It exceeded 70%
+at batch 32 and above. At batch 1, even split-KV reached only 8% because
+the minimum split size of 128 positions limits the grid to 34 workgroups.
 
-![QSA decode kernel trace at batch 16, before and after](/images/blog/qwen38-flash-next-mi355x/shape_qsa_trace.png)
+If we'd profiled only at batch 128, we'd have missed the problem. Both
+kernels launch 256 workgroups there. Check `Grid Size` and `CU Utilization`
+at the batch sizes you serve.
 
-<p style="text-align: center;"><em>Figure 5: Kernel trace of one QSA decode call at batch 16, before and after (rocprofv3)</em></p>
+#### Reading directly from the KV cache
 
-The kernel trace at batch 16 (Figure 5) shows the cost of the extra reduce
-kernel: only
-3.5 µs. The attention kernel itself drops from 69.1 µs in this trace (69.7 µs in Table 1,
-measured separately) to 22.3 µs, so attention
-plus reduce (25.9 µs) is still **2.7× faster than the old attention kernel on
-its own**. The whole call goes from 4 kernels and 103 µs to 2 kernels and
-26 µs (**4.0×**).
+![Four Triton kernels take 103 µs. The FlyDSL attention and reduction kernels take 25.9 µs together.](/images/blog/qwen38-flash-next-mi355x/shape_qsa_trace.png)
 
-The other three old kernels disappear because the new kernel does their work
-itself. `_sparse_gqa_chunk_prefill` is a varlen prefill kernel: it expects the
-keys and values of each row to be packed back to back in a single buffer, with
-one offset per row. Three kernels built that buffer:
+<p style="text-align: center;"><em>Figure 5. One QSA decode call at batch 16 and a 32K context length (<code>rocprofv3</code>).</em></p>
 
-- **Metadata helpers** (`_fa2_valid_counts`, `_fa2_prefix_sum`, 9 µs) count
-  the valid selected positions in each row (0 ≤ position < sequence length)
-  and turn the counts into row offsets in the packed buffer.
-- **KV gather** (`_compact_kv`, 24.8 µs) looks up the KV cache slot of each
-  selected position in `req_to_token` and copies those K/V rows into the
-  packed buffer. At batch 16, that means writing 67 MB to HBM just so the
-  attention kernel can read it back.
+In this trace, the original attention kernel took 69.1 µs (69.7 µs in
+the separate run in Table 1). The FlyDSL attention kernel took 22.3 µs
+and the reduction took another 3.5 µs. Even with the reduction, attention
+was 2.7× faster.
 
-The FlyDSL kernel instead reads the top-k positions of its row directly, skips
-the invalid ones, looks up each slot in `req_to_token`, and loads K/V straight
-from the cache pool. It needs no counts, no offsets and no copy.
+The whole call went from 103 to 25.9 µs (4.0×) because we also eliminated
+three kernels that prepared the input. The Triton prefill kernel expected
+each row's keys and values packed back to back in a buffer, with an offset
+for each row.
 
-In a decode profile with MTP (8 requests at 32k context, 40 decode steps), QSA
-attention fell from 9.4% to 2.8% of decode GPU time. End to end (InferenceX
-AgentX, MI355X TP1, concurrency 16, 1 hour, MTP with a simulated acceptance
-length of 2.32 in both arms, one run per arm against `main` at `e5739babc1`),
-interactivity p50 improved by **12.6%** (127.4 → 143.5 tok/s/user), ITL p50
-fell by **11.2%** (7.85 → 6.97 ms), and throughput rose by 3.3%
-(78,957 → 81,530 tok/s/GPU).
-The broader lesson is to compute the grid from the CU count rather than from
-the problem, move part of the long loop into the grid, and check Grid Size and
-CU Utilization at the batch sizes you actually serve, not just the largest
-one.
+- `_fa2_valid_counts` and `_fa2_prefix_sum` counted the valid positions in
+  each row (`0 ≤ position < sequence length`) and computed the offsets
+  (about 9 µs).
+- `_compact_kv` looked up each selected position in `req_to_token` and copied
+  the keys and values into the buffer (24.8 µs). At batch 16, that meant
+  writing 67 MB to HBM just so the attention kernel could read it back.
 
-### 2. HC Mix: Reducing MFMA Instruction Count by 4.4×
+The FlyDSL kernel reads each row's top-k positions, skips invalid ones and
+uses `req_to_token` to load the keys and values directly from the cache.
+At 25.9 µs, the entire call took barely longer than the 67 MB copy used to take.
 
-The HC site was the next hotspot at decode. At batch 1,
-`_hc_mix_persistent_kernel` alone accounted for 32 of the site's 43.5 µs, and
-its instruction counts in rocprof-compute gave the problem away:
-**57,600 MFMAs where the math needs only 12,800**.
+With MTP enabled, we profiled 40 decode steps for 8 requests at a 32K
+context length. QSA attention's share of GPU time fell from 9.4% to 2.8%.
 
-#### Where the Extra MFMAs Come From
+At concurrency 16 on AgentX, median interactivity rose 12.6%, from 127.4
+to 143.5 tokens/s per user. Median inter-token latency fell 11.2%, from
+7.85 to 6.97 ms, and throughput rose 3.3%, from 78,957 to 81,530 tokens/s
+per GPU. We ran the new kernel and the baseline (`main` at `e5739babc1`)
+once each for an hour on one MI355X, with a simulated acceptance length
+of 2.32 for both runs.
 
-The HC site mixes four residual streams (10,240 values per row) with two
-GEMVs: a **down** projection to 320 values and an **up** projection back to
-10,240. At batch 1, the single row is padded to a 16-row MFMA tile. The Triton
-kernel runs both GEMVs with the same **8 waves** per workgroup.
+### 2. Eight waves computed the same HC down projection
 
-Triton splits the output of a `tl.dot` between waves in whole 16 × 16 tiles
-and does not split k between them. That works for the up GEMV, but not for the
-down GEMV:
+At batch 1, `_hc_mix_persistent_kernel` took 32 of the 43.5 µs we spent
+on each hyper-connection. The instruction count in `rocprof-compute` gave
+the problem away. We expected 12,800 MFMAs and saw 57,600.
+
+The HC mix uses two matrix-vector products (GEMVs). The down projection
+reduces the four residual streams from 10,240 values to 320. The up
+projection expands them back to 10,240. At batch 1, Triton pads the single
+input row to 16 rows.
+
+Each MFMA computes a 16 × 16 output tile over 32 elements of the reduction
+dimension `k`. Multiplying the number of output tiles by `k / 32` gives
+the same instruction count for both projections.
 
 ```
-up GEMV    16 rows × 128 outputs per step = 8 MFMA tiles → 8 waves, one tile each     ✓
-down GEMV  16 rows × 32 outputs per tile  = 2 MFMA tiles → all 8 waves compute both   8 copies ✗
+down    320 outputs      20 tiles × (10,240 / 32) = 6,400 MFMAs
+up   10,240 outputs     640 tiles × (   320 / 32) = 6,400 MFMAs
 ```
 
-One MFMA instruction computes a 16 × 16 output tile over 32 values of k, so
-the number of MFMAs each GEMV needs is (output tiles) × (k / 32):
+The Triton kernel uses 8 waves per workgroup for both products. For
+`tl.dot`, Triton divides the output among waves in whole 16 × 16 tiles
+and doesn't split `k` between them.
 
-```
-down GEMV  320 outputs    = 20 tiles  × 10,240 / 32 = 320 k-steps → 6,400 MFMAs needed
-up GEMV    10,240 outputs = 640 tiles ×    320 / 32 =  10 k-steps → 6,400 MFMAs needed
-                                                                   12,800 in total
-```
+The up projection produces 128 outputs per step. That's 8 tiles, one per
+wave, so it issues exactly the 6,400 MFMAs we expected. The down projection
+produces only 32 outputs at a time. All 8 waves compute both tiles, so
+the down projection alone issues 8 × 6,400 = 51,200 MFMAs. Together the
+projections issue 4.5× as many instructions as the math requires.
 
-The up GEMV issues exactly the 6,400 it needs, one tile per wave. The down
-GEMV issues its 6,400 once per wave, 8 times over: 51,200. Together, that is
-**57,600 MFMAs instead of 12,800 — 4.5× too many**, the same mistake as in the
-QSA kernel. The matrix cores have time to spare, since a batch-1 GEMV is
-memory-bound, but a wave that is busy computing a copy is not loading the next
-weights: the kernel reads its weights at only 0.43 TB/s on a GPU with 8 TB/s
-of bandwidth.
+At batch 1, a GEMV is memory-bound. The matrix cores have time to spare,
+but a wave busy computing a copy isn't loading the next weights. We read
+weights at just 0.43 TB/s on a GPU with 8 TB/s of bandwidth.
 
-#### One Wave per Tile
+#### Giving each wave its own slice of k
 
-The FlyDSL path gives the down GEMV its own kernel and moves k into the grid.
-AITER's `hc_mix` ([ROCm/aiter#5993](https://github.com/ROCm/aiter/pull/5993), wired into SGLang by
-[sgl-project/sglang#41880](https://github.com/sgl-project/sglang/pull/41880)) introduced this split; the fused HC kernels of
-[sgl-project/sglang#48648](https://github.com/sgl-project/sglang/pull/48648), profiled here, build on it and also fold
-the per-branch RMSNorm and the combine's inject GEMV into the mix. At batch 1,
-the down kernel launches **704 single-wave workgroups**: 21 output tiles
-(20 for the down GEMV, 1 for the inject GEMV's 4 outputs padded to 16) plus
-one column that computes the per-branch sums of squares for the RMSNorm,
-each × 32 splits of k. When the previous combine has already produced those
-sums, that column is skipped and the grid is 21 × 32 = 672. Each wave
-computes its own tile over its own slice of k, and a small reduce kernel sums
-the 32 partial results. The up GEMV also gets its own kernel: 640 waves, each
-owning one 16-column tile. Figure 6 contrasts the two ways of assigning the
-down-GEMV work to waves.
+We gave the down and up projections separate kernels so we could size
+each workgroup for the product it computes. [AITER's FlyDSL implementation](https://github.com/ROCm/aiter/pull/5993)
+of `hc_mix` introduced this split, which we [integrated into SGLang](https://github.com/sgl-project/sglang/pull/41880).
+We profiled the [fused version](https://github.com/sgl-project/sglang/pull/48648).
+It also folds RMSNorm for each residual stream and the inject projection
+from the combine step into the mix.
+
+At batch 1, the down projection has 20 output tiles. The inject projection
+adds one more tile for its 4 outputs padded to 16. We split `k` into 32
+slices and give each tile and slice its own wave. That's 21 × 32 = 672
+single-wave workgroups.
+
+In the trace we launched 704 workgroups. The extra 32 compute the sums
+of squares for RMSNorm, one sum per residual stream. When the previous
+combine step has already computed those sums, we skip that column of the grid.
+
+A reduction kernel adds the 32 partial results for each tile. The up
+projection runs in 640 waves, one per 16-column tile.
 
 ![HC down GEMV, before and after](/images/blog/qwen38-flash-next-mi355x/mma_hc_waves.svg)
 
-<p style="text-align: center;"><em>Figure 6: Assignment of down-GEMV tiles to waves, before (8 waves share one tile) and after (one wave per tile and k slice)</em></p>
+<p style="text-align: center;"><em>Figure 6. In Triton, all 8 waves compute both output tiles. In FlyDSL, each wave computes one tile for its own slice of k.</em></p>
 
-![HC MFMA count before and after (rocprof-compute)](/images/blog/qwen38-flash-next-mi355x/mma_hc_mfma.png)
+![MFMA counts of 57,600 for the original mix and 6,720 and 6,400 for the two new kernels](/images/blog/qwen38-flash-next-mi355x/mma_hc_mfma.png)
 
-<p style="text-align: center;"><em>Figure 7: Total wavefronts and MFMA instructions of the HC mix kernels at batch 1, before and after (rocprof-compute)</em></p>
+<p style="text-align: center;"><em>Figure 7. Wavefront and MFMA counts for the HC mix at batch 1 (<code>rocprof-compute</code>).</em></p>
 
-rocprof-compute confirms that the copies are gone (Figure 7). The down GEMV
-now issues
-6,720 MFMAs: the 6,400 it needs plus 320 for the inject GEMV, which moved into
-this kernel as one extra output tile; the sums-of-squares workgroups issue
-none. The up GEMV issues 6,400. In total, that is
-**13,120 instead of 57,600**. The weights now arrive at 1.6–1.8 TB/s, and the
-site drops from 43.5 to **16.0 µs** at batch 1 (2.7×), even with the extra
-reduce kernel.
+The down kernel now issues 6,720 MFMAs, including 320 for the inject
+projection. The workgroups that compute the sums of squares issue none.
+The up projection still uses 6,400 MFMAs. In total, the count fell from
+57,600 to 13,120, a 4.4× reduction.
 
-A useful rule of thumb follows from this case: a matrix product can keep only
-as many waves busy as it has 16 × 16 output tiles, so size the waves for each
-product and split k across workgroups when there is only one tile. In rocprof,
-an MFMA count that is a multiple of the expected one means the waves are
-computing copies. End to end ([sgl-project/sglang#48648](https://github.com/sgl-project/sglang/pull/48648) with `SGLANG_ROCM_OPT_QWEN4_FUSED_HC=1`,
-InferenceX AgentX, MI355X TP1, concurrency 24, 1 hour, simulated acceptance
-length 2.32, one run compared with the average of two runs on `main` at
-`3fa242f27c`), P90 interactivity
-improved by **15.0%** (53.9 → 62.0 tok/s/user), throughput by **5.6%**
-(108,512 → 114,575 tok/s/GPU), and ITL p90 fell by 13.0% (18.56 → 16.14 ms).
+Weight bandwidth rose to 1.6–1.8 TB/s. Even with the extra reduction kernel,
+time per hyper-connection fell from 43.5 to 16.0 µs at batch 1 (2.7×).
 
-### 3. Dispatch: A dtype Check Switched Off the Fused QSA Indexer
+For the AgentX comparison at concurrency 24, we ran once with
+`SGLANG_ROCM_OPT_QWEN4_FUSED_HC=1` and compared against the average of two
+runs on `main` at `3fa242f27c`. All three ran for an hour on one MI355X
+with a simulated acceptance length of 2.32.
 
-The last case is not a slow kernel but a missing one. In the decode trace,
-every QSA layer launched dozens of tiny PyTorch kernels before the indexer's
-top-k: elementwise ops, gathers, RoPE, concatenations and index stores. SGLang
-has two fused kernels for this step, and on CUDA they run; on ROCm, they never
-did. At batch 8, the indexer prep of a single QSA layer ran **44 kernels and
-took 125 µs** of GPU time, and 38 of those kernels ran on only 1 or
-2 workgroups.
+P90 interactivity rose 15.0%, from 53.9 to 62.0 tokens/s per user, and
+P90 inter-token latency fell 13.0%, from 18.56 to 16.14 ms. Throughput
+rose 5.6%, from 108,512 to 114,575 tokens/s per GPU.
 
-#### Why the Fused Path Was Skipped
+### 3. A dtype check disabled the fused QSA indexer on ROCm
 
-Before the indexer scores the compressed keys, it prepares its inputs for every
-decode row:
+On CUDA, SGLang used two fused kernels to prepare the queries and keys for
+the QSA indexer. At the same point in the ROCm trace we counted 44 PyTorch
+kernels. Of those, 38 ran on just one or two workgroups. Together the
+44 kernels took 125 µs per layer at batch 8.
 
-- **q prep:** RMSNorm and MRoPE on the index query, plus a store of the
-  token's key and RoPE positions into a ring of 4 pending tokens.
-- **k compress:** once the ring holds 4 tokens, their mean goes through
-  RMSNorm and MRoPE and is stored in the compressed key cache.
+Both fused kernels read the RoPE sine and cosine table as `const float*`,
+so `_use_fused_prep()` checks that `cos_sin_cache` is fp32. On HIP we
+found three places where the rotary embedding could convert it to bf16.
 
-The fused kernels read the RoPE cos/sin table as `const float*`, so
-`_use_fused_prep()` enables them only when `cos_sin_cache` is fp32. On CUDA it
-is. On HIP, however, three code paths in the rotary embedding converted it to
-bf16:
+- At initialization, the rotary embedding kept the cache in fp32 only on
+  CUDA and XPU.
+- On the first forward pass, `_match_cos_sin_cache_dtype` in `base.py` and
+  `mrope.py` cast the cache to the query dtype.
+- `fallback_rotary_embedding` also cast the cache to the query dtype.
 
-1. **The init guard** kept fp32 only on CUDA and XPU, so on HIP the cache was
-   created in bf16.
-2. **`_match_cos_sin_cache_dtype`** (in `base.py` and `mrope.py`) converted it
-   to the query dtype on the first forward pass.
-3. **`fallback_rotary_embedding`** converted it to the query dtype as well.
+Any one of these casts was enough to trigger the fallback to eager PyTorch.
+The output was correct and nothing showed up in the logs. We caught the
+fallback by counting kernels per layer in the two traces.
 
-As a result, the check returned False and the indexer fell back to its eager
-PyTorch path. Because the results stayed correct, nothing failed and nothing
-was logged; only the kernel trace revealed it.
-
-#### Keeping the Cache in fp32
-
-The fix ([sgl-project/sglang#41282](https://github.com/sgl-project/sglang/pull/41282)) makes HIP behave the way CUDA already did: the init guard keeps fp32,
-and the two later conversions only move the cache to the right device without
-changing its dtype. The cache is a read-only table of 256K positions ×
-64 values, so in fp32 it takes 64 MB, only 32 MB more than in bf16. Figure 8 summarizes
-how the cache dtype decides between the two paths before and after the fix.
+We [kept the cache in fp32 on HIP](https://github.com/sgl-project/sglang/pull/41282)
+at initialization and let the two later paths move it between devices
+without changing its dtype. The read-only table has 64 values for each of
+256K positions. In fp32 it takes 64 MB, 32 MB more than in bf16.
 
 ![QSA indexer prep, before and after the fix](/images/blog/qwen38-flash-next-mi355x/dispatch_qsa_indexer.svg)
 
-<p style="text-align: center;"><em>Figure 8: How the dtype of <code>cos_sin_cache</code> selects the eager or the fused indexer path, before and after the fix</em></p>
+<p style="text-align: center;"><em>Figure 8. The dtype of <code>cos_sin_cache</code> determines which kernels SGLang runs.</em></p>
 
-![QSA indexer prep kernel trace at batch 8, before and after](/images/blog/qwen38-flash-next-mi355x/dispatch_qsa_indexer_trace.png)
+![The QSA indexer uses 44 eager kernels with a bf16 cache and two fused kernels with an fp32 cache](/images/blog/qwen38-flash-next-mi355x/dispatch_qsa_indexer_trace.png)
 
-<p style="text-align: center;"><em>Figure 9: Kernel trace of the QSA indexer prep for one layer at batch 8, before and after the fix (rocprofv3)</em></p>
+<p style="text-align: center;"><em>Figure 9. QSA indexer preparation for one layer at batch 8, including the query and key projection in purple (<code>rocprofv3</code>).</em></p>
 
-With the fused path back, the kernel trace (Figure 9) shows the indexer prep
-of one layer dropping from 45 kernels
-and 131 µs to 3 kernels and 16.6 µs (**7.9×**). The q/k projection GEMM
-(5.8 µs) is identical in both cases; the 44 eager kernels (125 µs) collapse
-into 2 fused ones (10.7 µs):
+The two fused kernels took 10.7 µs in total.
 
-- **q prep** (`qsa_index_q_prep_kernel`, 5.8 µs) replaces the eager q path:
-  RMSNorm, the cos/sin lookup, RoPE, a concatenation of the rotated and
-  unrotated halves, and the index stores into the ring.
-- **k compress** (`qsa_index_k_compress_kernel`, 4.9 µs) replaces the eager
-  compress path: a gather of each group's 4 keys, their mean, RMSNorm, the
-  same RoPE chain, and the store into the compressed cache.
+- `qsa_index_q_prep_kernel` (5.8 µs) applies RMSNorm and MRoPE to the
+  index query, joins the rotated and unrotated halves, and stores the
+  token's key and RoPE positions in a four-token ring buffer.
+- When the buffer fills, `qsa_index_k_compress_kernel` (4.9 µs) averages
+  the four keys, applies RMSNorm and MRoPE, and writes the result to the
+  compressed key cache.
 
-None of the eager kernels does much work: most take 2–5 µs on 1 or
-2 workgroups, which is mostly launch and ramp-up overhead. Across 12 QSA
-layers, that adds up to about 1.4 ms of GPU time per decode step at batch 8
-(12 × 115 µs); measured in the server, the fallback cost about 2.3 ms per
-decode step, roughly 20% of the step.
+Both paths also run the same query and key projection. Including that GEMM,
+the count fell from 45 kernels to 3 and the time fell from 131.3 to
+16.6 µs per layer (7.9×).
 
-For such a small change, the end-to-end effect was large. On InferenceX
-AgentX (MI355X TP1, concurrency 8, 1 hour), p50 interactivity improved by
-**28%** (91.2 → 117.1 tok/s) and p90 by **75%** (45.3 → 79.4 tok/s), ITL p50
-fell by **23%** (11.0 → 8.5 ms), TTFT p50 fell by 28% (1,020 → 739 ms), and
-throughput rose by 8.5% (31,611 → 34,291 tok/s/GPU). The lesson here is less
-about kernel design than about verification: a fast path behind a runtime
-check can switch itself off without an error, leaving the output correct but
-slow. If a layer launches far more kernels on one platform than on another,
-look for a fallback — in the kernel trace, count the kernels per layer and
-watch for runs of tiny kernels on one or two workgroups.
+Most of the eager kernels ran for 2–5 µs, much of it launch and ramp-up
+time. The extra 115 µs per layer added up to about 1.4 ms of GPU time
+across the 12 QSA layers in this trace. In a separate server measurement,
+the fallback cost about 2.3 ms per decode step, roughly 20% of the step.
 
-## Improving Interactivity at Low Concurrency with Monokernels
+At concurrency 8, the change improved P90 interactivity by 75% in an
+hour-long AgentX run on one MI355X.
 
-When we first benchmarked this model we quickly realized that optimizing the low concurrency region (i.e., ≤ 8) was going to be a challenge.
-To understand why let's take a look at some traces:
+| Metric | bf16 cache | fp32 cache | Change |
+|---|---:|---:|---:|
+| Median interactivity (tokens/s per user) | 91.2 | 117.1 | +28% |
+| P90 interactivity (tokens/s per user) | 45.3 | 79.4 | +75% |
+| Median inter-token latency (ms) | 11.0 | 8.5 | −23% |
+| Median time to first token (ms) | 1,020 | 739 | −28% |
+| Throughput (tokens/s per GPU) | 31,611 | 34,291 | +8.5% |
 
-![Traces before monokernel](/images/blog/qwen38-flash-next-mi355x/before_mono.png)
+<p style="text-align: center;"><em>Table 3. AgentX results at concurrency 8 before and after keeping the RoPE cache in fp32.</em></p>
 
-<p style="text-align: center;"><em>Figure 10: Kernel trace of a full decode step at concurrency 1 without the monokernel</em></p>
+## The FlyDSL monokernel at low concurrency
 
-Figure 10 shows the full trace of a single decode step at concurrency 1. As you can see, it takes roughly 14 ms and over **1,600 individual kernel launches**.
-Now, launching a lot of kernels is not necessarily a problem as HIP graphs can get rid of kernel launch overheads but in this case it actually is. The issue is that these kernels are all very small so the GPU is not doing useful work but rather spending most of the time moving data from and to HBM memory.
+With one agent, a single MTP verification step took almost 14 ms. We
+counted more than 1,600 kernel launches in that step.
 
-In this scenario, the most practical optimization strategy is simply trying to reduce the HBM traffic as much as possible, which means fusing multiple operations together.
+![A single verification step spans almost 14 ms across more than 1,600 kernels](/images/blog/qwen38-flash-next-mi355x/before_mono.png)
 
-In order to achieve the best possible performance at low concurrency, we decided to fuse as many kernels as possible into a single (mono) kernel.
-As we saw in Figure 2, the basic building block for Qwen3.8-Flash-Next is 3× GDN layers followed by a QSA layer, repeated 12 times for a total of 48 hidden layers. We implemented a specialized FlyDSL kernel that replaces this basic building block with a **single kernel launch**.
+<p style="text-align: center;"><em>Figure 10. MTP verification at concurrency 1 without the monokernel.</em></p>
 
-![Traces with monokernel](/images/blog/qwen38-flash-next-mi355x/after_mono.png)
+HIP graphs already handled most of the launch overhead. The GPU still had
+to write intermediate results to HBM for the next kernel to read. With
+so little work per kernel, those reads and writes took up most of the step.
 
-<p style="text-align: center;"><em>Figure 11: Kernel trace of a full decode step at concurrency 1 with the new FlyDSL monokernel</em></p>
+We wrote a [persistent FlyDSL kernel](https://github.com/sgl-project/sgl-amd-mono/tree/main/sgl_amd_mono/qwen38_flash_next)
+that runs an entire four-layer block in one launch. The first block is
+the exception. We run the token embedding, n-gram history update and
+first GDN layer together, then run the remaining three layers in a second
+launch. Each of the other 11 blocks takes one launch.
 
-Figure 11 shows a full decode step with the monokernel on. With this, we got rid of over 1,600 kernel launches and replaced them with just **13** and went from almost **14 ms to 4 ms**, that's over **3× improvement** in decode speed.
+![The trace with the FlyDSL monokernel shows the same verification step taking about 4 ms](/images/blog/qwen38-flash-next-mi355x/after_mono.png)
 
-For more details, the monokernel source code is available on [GitHub](https://github.com/sgl-project/sgl-amd-mono/tree/main/sgl_amd_mono/qwen38_flash_next).
+<p style="text-align: center;"><em>Figure 11. MTP verification at concurrency 1 with the FlyDSL monokernel.</em></p>
 
-## Conclusion
-
-In this blog post, we present the inference performance of Qwen3.8-Flash-Next on a single AMD Instinct MI355X GPU, achieving approximately 232K tokens/s per GPU at concurrency 80 and a P90 interactivity of 391 tokens/s per user at concurrency 1, measured using InferenceX AgentX.
-
-We then introduce the model architecture and highlight key SGLang kernel optimizations: QSA and hyper-connection kernels for high concurrency, and a persistent FlyDSL monokernel for low concurrency. Together, these hardware-aware optimizations deliver strong inference performance across the tested concurrency range.
+That brought us down to [13 launches for all 48 layers](https://github.com/sgl-project/sgl-amd-mono/blob/48b650ef3c794c4872a83048d5158932e9ac0356/sgl_amd_mono/qwen38_flash_next/gfx950/runner.py).
+The verification step took about 4 ms, more than 3× faster than before.
+For the runs in Figure 1, we set `--enable-amd-monokernel` only at
+concurrency 1 and 2.
 
 ## Acknowledgements
 
 We thank the Qwen team, the SGLang community, and the AMD SGLang, AITER, FlyDSL, Quark, ROCm and InferenceX contributors whose work this post builds on. In particular, we thank Fan Wu, Giovanni Guasti, Chun-Hung Yeh, Thomas Wang, Kanglin Wang, Bingxu Chen, Yi-Chih Cheng, Emmanuel Hung, Wun-guo Huang, Lingpeng Jin, Soga Lin, and Hai Xiao from AMD. Special thanks to BBuf (Xiaoyu Zhang), Kevin Mi, and Zijie Xia from the SGLang team.
 
-## Test Configuration and Disclaimer
+## Test configuration and disclaimer
 
-**Software stack:** `lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261202`, a dated nightly built from SGLang `main` at `00112d6981` (AITER `581579ab`, sgl-amd-mono `48b650ef`), used as-is without extra patches. This is the image used by the SGLang cookbook recipe linked above. **Numbers in Performance** were measured on one GPU of an 8x AMD Instinct MI355X node in December 2026 with this image, through the InferenceX AgentX agentic-coding harness (AIPerf replay of recorded coding-agent traces, 3,600 s per point, InferenceX run [47581187386](https://github.com/SemiAnalysisAI/InferenceX/actions/runs/47581187386)). Per-PR numbers quoted in the optimization sections come from each pull request's own benchmarks, on the base and image given there. Speculative-decoding throughput uses InferenceX's committed synthetic acceptance length; accuracy uses lm-eval with real verification. Results on other hardware, software versions, settings or workloads will differ; these figures are for illustration and are not a performance guarantee.
+We collected the MI355X results in Figure 1 in December 2026 on one GPU
+of an eight-GPU AMD Instinct MI355X node. [InferenceX run 47581187386](https://github.com/SemiAnalysisAI/InferenceX/actions/runs/47581187386)
+used AIPerf to replay the AgentX traces for 3,600 seconds per point with
+synthetic MTP acceptance.
 
-#### Article by
+We used the cookbook image `lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261202`
+without patches. It includes SGLang `main` at `00112d6981`, AITER at
+`581579ab` and `sgl-amd-mono` at `48b650ef`.
 
-Authors: Nikolai Protasov, Christian Gilli, Chang Liu, Amanzhol Salykov, Chun Fang, and Andy Luo — AMD.
+Results vary with hardware, software versions, settings and workloads.
+These figures are for illustration and carry no performance guarantee.
