@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="820" viewBox="0 0 1320 820" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Draft KV: Private per Request, Reused in a Ring</title>
+  <desc id="desc">Requests A and B have separate KV regions. Request A keeps recent history in four fixed slots: t4 and t5 overwrite the contents of A0 and A1, while logical token and RoPE positions keep increasing.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" viewBox="0 0 12 12" markerUnits="userSpaceOnUse">
+      <path d="M3 2 L10 6 L3 10" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <marker id="step" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" viewBox="0 0 10 10" markerUnits="userSpaceOnUse">
+      <path d="M2 1 L8 5 L2 9" fill="none" stroke="#B4C4D2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+  </defs>
+  <rect width="1320" height="820" fill="white" />
+  <g font-family="STHeiti, PingFang SC, Microsoft YaHei, sans-serif" fill="#17324D">
+    <text x="660" y="52" font-size="30" font-weight="600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Draft KV: Private per Request, Reused in a Ring</text>
+    <text x="660" y="86" font-size="18" fill="#596F83" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Example: a 4-token window; page alignment and execution margins omitted.</text>
+    <g>
+      <rect x="32" y="110" width="1256" height="192" rx="12" fill="#F7FAFC" stroke="none" />
+      <text x="52" y="145" font-size="23" fill="#17324D" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">① Request isolation: A and B have separate KV regions</text>
+      <text x="65" y="217" font-size="21" fill="#2374B8" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Req. A</text>
+      <text x="214" y="170" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A0</text>
+      <rect x="166" y="180" width="96" height="52" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="214" y="213" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t0</text>
+      <text x="326" y="170" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A1</text>
+      <rect x="278" y="180" width="96" height="52" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="326" y="213" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t1</text>
+      <text x="438" y="170" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A2</text>
+      <rect x="390" y="180" width="96" height="52" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="438" y="213" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t2</text>
+      <text x="550" y="170" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A3</text>
+      <rect x="502" y="180" width="96" height="52" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="550" y="213" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t3</text>
+      <text x="660" y="217" font-size="21" fill="#158579" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Req. B</text>
+      <text x="808" y="170" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">B0</text>
+      <rect x="760" y="180" width="96" height="52" rx="12" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.5" />
+      <text x="808" y="213" font-size="23" fill="#158579" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">u0</text>
+      <text x="920" y="170" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">B1</text>
+      <rect x="872" y="180" width="96" height="52" rx="12" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.5" />
+      <text x="920" y="213" font-size="23" fill="#158579" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">u1</text>
+      <text x="1032" y="170" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">B2</text>
+      <rect x="984" y="180" width="96" height="52" rx="12" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.5" />
+      <text x="1032" y="213" font-size="23" fill="#158579" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">u2</text>
+      <text x="1144" y="170" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">B3</text>
+      <rect x="1096" y="180" width="96" height="52" rx="12" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.5" />
+      <text x="1144" y="213" font-size="23" fill="#158579" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">u3</text>
+      <text x="660" y="280" font-size="19" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A and B read and write only their own KV regions</text>
+      <text x="52" y="345" font-size="23" fill="#17324D" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">② Ring reuse: fixed physical slots, advancing logical history</text>
+      <text x="250" y="384" font-size="23" fill="#17324D" font-weight="600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">After writing t0–t3</text>
+      <text x="250" y="410" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Next write returns to A0</text>
+      <circle cx="250" cy="535" r="87" fill="none" stroke="#AACCE4" stroke-width="1.5" />
+      <path d="M293.50 459.66 A87 87 0 0 1 325.34 491.50" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M325.34 578.50 A87 87 0 0 1 293.50 610.34" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M206.50 610.34 A87 87 0 0 1 174.66 578.50" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M174.66 491.50 A87 87 0 0 1 206.50 459.66" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <rect x="211.00" y="419.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="250.0" y="441.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A0</text>
+      <text x="250.0" y="466.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t0</text>
+      <rect x="298.00" y="506.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="337.0" y="528.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A1</text>
+      <text x="337.0" y="553.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t1</text>
+      <rect x="211.00" y="593.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="250.0" y="615.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A2</text>
+      <text x="250.0" y="640.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t2</text>
+      <rect x="124.00" y="506.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="163.0" y="528.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A3</text>
+      <text x="163.0" y="553.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t3</text>
+      <text x="250" y="531" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Request A</text>
+      <text x="250" y="553" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">4 KV slots</text>
+      <text x="250" y="679" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Valid history (logical order)</text>
+      <text x="250" y="704" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t0 → t1 → t2 → t3</text>
+      <path d="M403 535 H500" fill="none" stroke="#B4C4D2" stroke-width="1.5" marker-end="url(#step)" />
+      <text x="660" y="384" font-size="23" fill="#17324D" font-weight="600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Write t4</text>
+      <text x="660" y="410" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t4 replaces t0 in A0</text>
+      <circle cx="660" cy="535" r="87" fill="none" stroke="#AACCE4" stroke-width="1.5" />
+      <path d="M703.50 459.66 A87 87 0 0 1 735.34 491.50" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M735.34 578.50 A87 87 0 0 1 703.50 610.34" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M616.50 610.34 A87 87 0 0 1 584.66 578.50" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M584.66 491.50 A87 87 0 0 1 616.50 459.66" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <rect x="621.00" y="419.00" width="78" height="58" rx="12" fill="#84B7DE" stroke="#2374B8" stroke-width="1.5" />
+      <text x="660.0" y="441.0" font-size="17" fill="#17324D" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A0</text>
+      <text x="660.0" y="466.0" font-size="23" fill="#17324D" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t4</text>
+      <rect x="708.00" y="506.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="747.0" y="528.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A1</text>
+      <text x="747.0" y="553.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t1</text>
+      <rect x="621.00" y="593.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="660.0" y="615.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A2</text>
+      <text x="660.0" y="640.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t2</text>
+      <rect x="534.00" y="506.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="573.0" y="528.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A3</text>
+      <text x="573.0" y="553.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t3</text>
+      <text x="660" y="531" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Request A</text>
+      <text x="660" y="553" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">4 KV slots</text>
+      <text x="660" y="679" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Valid history (logical order)</text>
+      <text x="660" y="704" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t1 → t2 → t3 → t4</text>
+      <path d="M813 535 H910" fill="none" stroke="#B4C4D2" stroke-width="1.5" marker-end="url(#step)" />
+      <text x="1070" y="384" font-size="23" fill="#17324D" font-weight="600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Write t5</text>
+      <text x="1070" y="410" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t5 replaces t1 in A1</text>
+      <circle cx="1070" cy="535" r="87" fill="none" stroke="#AACCE4" stroke-width="1.5" />
+      <path d="M1113.50 459.66 A87 87 0 0 1 1145.34 491.50" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M1145.34 578.50 A87 87 0 0 1 1113.50 610.34" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M1026.50 610.34 A87 87 0 0 1 994.66 578.50" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <path d="M994.66 491.50 A87 87 0 0 1 1026.50 459.66" fill="none" stroke="#2374B8" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)" />
+      <rect x="1031.00" y="419.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="1070.0" y="441.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A0</text>
+      <text x="1070.0" y="466.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t4</text>
+      <rect x="1118.00" y="506.00" width="78" height="58" rx="12" fill="#84B7DE" stroke="#2374B8" stroke-width="1.5" />
+      <text x="1157.0" y="528.0" font-size="17" fill="#17324D" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A1</text>
+      <text x="1157.0" y="553.0" font-size="23" fill="#17324D" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t5</text>
+      <rect x="1031.00" y="593.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="1070.0" y="615.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A2</text>
+      <text x="1070.0" y="640.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t2</text>
+      <rect x="944.00" y="506.00" width="78" height="58" rx="12" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.5" />
+      <text x="983.0" y="528.0" font-size="17" fill="#2374B8" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">A3</text>
+      <text x="983.0" y="553.0" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t3</text>
+      <text x="1070" y="531" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Request A</text>
+      <text x="1070" y="553" font-size="16" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">4 KV slots</text>
+      <text x="1070" y="679" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Valid history (logical order)</text>
+      <text x="1070" y="704" font-size="23" fill="#2374B8" font-weight="500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">t2 → t3 → t4 → t5</text>
+      <rect x="32" y="725" width="1256" height="69" rx="12" fill="#F7FAFC" />
+      <text x="56" y="754" font-size="23" fill="#17324D" font-weight="500" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Physical slots wrap around; logical token and RoPE positions keep increasing.</text>
+      <text x="56" y="780" font-size="18" fill="#596F83" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Reuse a slot only after its old KV leaves the window and all GPU accesses to it have completed.</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1090" viewBox="0 0 1400 1090" lang="en">
+<title>Attention TP4 vs. DPA4</title><desc>Attention switches from partitioning heads to partitioning requests; both use MegaMoE EP4.</desc>
+<rect width="100%" height="100%" fill="white" />
+<text x="700" y="42" font-family="Arial, Helvetica, sans-serif" font-size="34" fill="#17324D" text-anchor="middle" dominant-baseline="central">Decode: Attention TP4 vs. DPA4</text>
+<text x="700" y="86" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#596F83" text-anchor="middle" dominant-baseline="central">4 GPUs, 4 example requests A / B / C / D; both use MegaMoE EP4</text>
+<rect x="32" y="122" width="650" height="835" rx="18" fill="#FFFFFF" stroke="#D4E1EA" stroke-width="1.2" />
+<rect x="718" y="122" width="650" height="835" rx="18" fill="#FFFFFF" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="357" y="160" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#596F83" text-anchor="middle" dominant-baseline="central">Attention TP4</text>
+<text x="357" y="198" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">Same batch, heads split across 4 GPUs</text>
+<rect x="72" y="230" width="570" height="62" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="357.0" y="261.0" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Each GPU handles the same batch A–D</text>
+<path d="M 357 292 L 357 313" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 362.0 304.0 L 357.0 313.0 Q 357 313 357.0 313.0 L 352.0 304.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 137 313 L 575 313" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 137 313 L 137 345" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 142.0 336.0 L 137.0 345.0 Q 137 345 137.0 345.0 L 132.0 336.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="72" y="345" width="130" height="125" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="137.0" y="368.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank0</text>
+<text x="137.0" y="394.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Req. A–D</text>
+<text x="137.0" y="420.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Subset of</text>
+<text x="137.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">heads</text>
+<path d="M 137 470 L 137.0 481.5 Q 137 493 148.5 493.0 L 357 493" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 283 313 L 283 345" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 288.0 336.0 L 283.0 345.0 Q 283 345 283.0 345.0 L 278.0 336.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="218" y="345" width="130" height="125" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="283.0" y="368.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank1</text>
+<text x="283.0" y="394.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Req. A–D</text>
+<text x="283.0" y="420.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Subset of</text>
+<text x="283.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">heads</text>
+<path d="M 283 470 L 283.0 481.5 Q 283 493 294.5 493.0 L 357 493" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 429 313 L 429 345" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 434.0 336.0 L 429.0 345.0 Q 429 345 429.0 345.0 L 424.0 336.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="364" y="345" width="130" height="125" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="429.0" y="368.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank2</text>
+<text x="429.0" y="394.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Req. A–D</text>
+<text x="429.0" y="420.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Subset of</text>
+<text x="429.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">heads</text>
+<path d="M 429 470 L 429.0 481.5 Q 429 493 417.5 493.0 L 357 493" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 575 313 L 575 345" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 580.0 336.0 L 575.0 345.0 Q 575 345 575.0 345.0 L 570.0 336.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="510" y="345" width="130" height="125" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="575.0" y="368.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank3</text>
+<text x="575.0" y="394.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Req. A–D</text>
+<text x="575.0" y="420.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Subset of</text>
+<text x="575.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">heads</text>
+<path d="M 575 470 L 575.0 481.5 Q 575 493 563.5 493.0 L 357 493" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 357 493 L 357 521" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 362.0 512.0 L 357.0 521.0 Q 357 521 357.0 521.0 L 352.0 512.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="72" y="521" width="570" height="75" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="357.0" y="558.5" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Aggregate attention outputs across TP ranks</text>
+<path d="M 357 596 L 357 646" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 362.0 637.0 L 357.0 646.0 Q 357 646 357.0 646.0 L 352.0 637.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="72" y="646" width="570" height="190" rx="16" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="357" y="675" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#2374B8" text-anchor="middle" dominant-baseline="central">MegaMoE (EP4)</text>
+<text x="357" y="711" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">72 routed experts/GPU; inter-GPU dispatch and combine</text>
+<rect x="80" y="740" width="114" height="44" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="137.0" y="762.0" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank0</text>
+<rect x="226" y="740" width="114" height="44" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="283.0" y="762.0" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank1</text>
+<rect x="372" y="740" width="114" height="44" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="429.0" y="762.0" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank2</text>
+<rect x="518" y="740" width="114" height="44" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="575.0" y="762.0" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank3</text>
+<text x="357" y="812" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17324D" text-anchor="middle" dominant-baseline="central">Dispatch → W13 / SwiGLU / W2 → Combine</text>
+<path d="M 357 836 L 357 879" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 362.0 870.0 L 357.0 879.0 Q 357 879 357.0 879.0 L 352.0 870.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="72" y="879" width="570" height="53" rx="15" fill="#F7FAFC" stroke="#D4E1EA" stroke-width="1.2" />
+<text x="357.0" y="905.5" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">Next layer</text>
+<text x="1043" y="160" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#158579" text-anchor="middle" dominant-baseline="central">Attention TP1 × DP4</text>
+<text x="1043" y="198" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#158579" text-anchor="middle" dominant-baseline="central">Requests split across 4 DP replicas</text>
+<rect x="758" y="230" width="570" height="62" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="1043.0" y="261.0" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#17324D" text-anchor="middle" dominant-baseline="central">Each GPU handles different requests</text>
+<path d="M 1043 292 L 1043 313" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1048.0 304.0 L 1043.0 313.0 Q 1043 313 1043.0 313.0 L 1038.0 304.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 823 313 L 1261 313" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 823 313 L 823 345" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 828.0 336.0 L 823.0 345.0 Q 823 345 823.0 345.0 L 818.0 336.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="758" y="345" width="130" height="125" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="823.0" y="368.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank0</text>
+<text x="823.0" y="394.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Request A</text>
+<text x="823.0" y="420.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">All</text>
+<text x="823.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">heads</text>
+<path d="M 823 470 L 823 521" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 828.0 512.0 L 823.0 521.0 Q 823 521 823.0 521.0 L 818.0 512.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="758" y="521" width="130" height="75" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="823.0" y="542.5" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17324D" text-anchor="middle" dominant-baseline="central">Local output</text>
+<text x="823.0" y="574.5" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#596F83" text-anchor="middle" dominant-baseline="central">TP = 1</text>
+<path d="M 823 596 L 823 646" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 828.0 637.0 L 823.0 646.0 Q 823 646 823.0 646.0 L 818.0 637.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 969 313 L 969 345" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 974.0 336.0 L 969.0 345.0 Q 969 345 969.0 345.0 L 964.0 336.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="904" y="345" width="130" height="125" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="969.0" y="368.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank1</text>
+<text x="969.0" y="394.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Request B</text>
+<text x="969.0" y="420.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">All</text>
+<text x="969.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">heads</text>
+<path d="M 969 470 L 969 521" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 974.0 512.0 L 969.0 521.0 Q 969 521 969.0 521.0 L 964.0 512.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="904" y="521" width="130" height="75" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="969.0" y="542.5" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17324D" text-anchor="middle" dominant-baseline="central">Local output</text>
+<text x="969.0" y="574.5" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#596F83" text-anchor="middle" dominant-baseline="central">TP = 1</text>
+<path d="M 969 596 L 969 646" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 974.0 637.0 L 969.0 646.0 Q 969 646 969.0 646.0 L 964.0 637.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1115 313 L 1115 345" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1120.0 336.0 L 1115.0 345.0 Q 1115 345 1115.0 345.0 L 1110.0 336.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="1050" y="345" width="130" height="125" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="1115.0" y="368.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank2</text>
+<text x="1115.0" y="394.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Request C</text>
+<text x="1115.0" y="420.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">All</text>
+<text x="1115.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">heads</text>
+<path d="M 1115 470 L 1115 521" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1120.0 512.0 L 1115.0 521.0 Q 1115 521 1115.0 521.0 L 1110.0 512.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="1050" y="521" width="130" height="75" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="1115.0" y="542.5" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17324D" text-anchor="middle" dominant-baseline="central">Local output</text>
+<text x="1115.0" y="574.5" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#596F83" text-anchor="middle" dominant-baseline="central">TP = 1</text>
+<path d="M 1115 596 L 1115 646" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1120.0 637.0 L 1115.0 646.0 Q 1115 646 1115.0 646.0 L 1110.0 637.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1261 313 L 1261 345" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1266.0 336.0 L 1261.0 345.0 Q 1261 345 1261.0 345.0 L 1256.0 336.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="1196" y="345" width="130" height="125" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="1261.0" y="368.5" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank3</text>
+<text x="1261.0" y="394.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">Request D</text>
+<text x="1261.0" y="420.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">All</text>
+<text x="1261.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#596F83" text-anchor="middle" dominant-baseline="central">heads</text>
+<path d="M 1261 470 L 1261 521" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1266.0 512.0 L 1261.0 521.0 Q 1261 521 1261.0 521.0 L 1256.0 512.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="1196" y="521" width="130" height="75" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="1261.0" y="542.5" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17324D" text-anchor="middle" dominant-baseline="central">Local output</text>
+<text x="1261.0" y="574.5" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#596F83" text-anchor="middle" dominant-baseline="central">TP = 1</text>
+<path d="M 1261 596 L 1261 646" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1266.0 637.0 L 1261.0 646.0 Q 1261 646 1261.0 646.0 L 1256.0 637.0" fill="none" stroke="#158579" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="758" y="646" width="570" height="190" rx="16" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="1043" y="675" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#2374B8" text-anchor="middle" dominant-baseline="central">MegaMoE (EP4)</text>
+<text x="1043" y="711" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#596F83" text-anchor="middle" dominant-baseline="central">72 routed experts/GPU; inter-GPU dispatch and combine</text>
+<rect x="766" y="740" width="114" height="44" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="823.0" y="762.0" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank0</text>
+<rect x="912" y="740" width="114" height="44" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="969.0" y="762.0" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank1</text>
+<rect x="1058" y="740" width="114" height="44" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="1115.0" y="762.0" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank2</text>
+<rect x="1204" y="740" width="114" height="44" rx="15" fill="#EAF3FB" stroke="#AACCE4" stroke-width="1.2" />
+<text x="1261.0" y="762.0" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#17324D" text-anchor="middle" dominant-baseline="central">rank3</text>
+<text x="1043" y="812" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#17324D" text-anchor="middle" dominant-baseline="central">Dispatch → W13 / SwiGLU / W2 → Combine</text>
+<path d="M 1043 836 L 1043 879" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 1048.0 870.0 L 1043.0 879.0 Q 1043 879 1043.0 879.0 L 1038.0 870.0" fill="none" stroke="#8AA8BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="758" y="879" width="570" height="53" rx="15" fill="#E9F6F2" stroke="#A4CEC2" stroke-width="1.2" />
+<text x="1043.0" y="905.5" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#17324D" text-anchor="middle" dominant-baseline="central">Return to local DP replica → Next layer</text>
+<text x="700" y="1013" font-family="Arial, Helvetica, sans-serif" font-size="25" fill="#17324D" text-anchor="middle" dominant-baseline="central">DPA4 reduces attention TP synchronization; MoE still communicates across 4 GPUs</text>
+<text x="700" y="1044" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#596F83" text-anchor="middle" dominant-baseline="central">Requests and heads are illustrative; shared experts, the draft model, and LM head are omitted</text>
+</svg>
