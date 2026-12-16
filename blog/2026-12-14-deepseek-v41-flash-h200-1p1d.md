@@ -1,9 +1,9 @@
 ---
 title: "Optimizing DeepSeek-V4.1-Flash on H200 with SGLang PD Disaggregation — Part II"
-author: "Bofeng Jiang, Bingjia Wang, Siyuan Chen,  Jincong Chen, Yongxu Ai and Kaixin Shen — Ant International AI Infra Team"
+author: "Bofeng Jiang, Bingjia Wang, Siyuan Chen, Jincong Chen, Yongxu Ai, Kaixin Shen, Jingtong Wu, Chunmao Zhu and Jiangming Yang — Ant International AI Infra Team"
 date: "December 14, 2026"
 previewImg: /images/blog/deepseek-v41-flash-h200-1p1d/cover.png
-description: "With a 61,440-token shared prefix, MegaMoE reduced request latency by 8.10–11.08% on eight H200 GPUs. We examine how Prefill, Decode and expert routing affect time to first token and generation speed."
+description: "Across eight workloads, we reduced mean end-to-end latency for DeepSeek-V4.1-Flash by 20.40–30.90% on a single eight-H200 host using SGLang with one Prefill worker and one Decode worker."
 type: blog
 ---
 
@@ -11,17 +11,18 @@ type: blog
 
 ## TL;DR
 
-We continued our [H200 serving study](https://www.lmsys.org/blog/2026-11-05-deepseek-v41-h200-pd-optimization/) with DeepSeek-V4.1-Flash on one eight-GPU host. One four-GPU worker processes prompts and a second generates tokens. Each request has 65,536 input tokens and targets 512 output tokens. At 32 concurrent requests with a 61,440-token shared prefix, adding MegaMoE and MegaMHC to the FP8 Indexer configuration cut mean end-to-end latency from **3,465 to 2,982 ms (13.94%)**.
+In our [previous H200 study](https://www.lmsys.org/blog/2026-11-05-deepseek-v41-h200-pd-optimization/), we reduced the work needed to process long prompts. Here we look at what still makes users wait for the first token and for each token that follows. We ran DeepSeek-V4.1-Flash with SGLang in a 1P1D configuration, with four H200s for Prefill and four for Decode. On one host, we targeted repeated kernel launches in the Prefill tail, redundant key reads during speculative verification, and the cost of routing tokens, running experts and mixing residual streams. We also studied how to overlap KV transfers across hosts and how to rebalance experts when one GPU receives more work than its peers.
 
-- **Tail CUDA graphs.** Replaying the Prefill tail cuts CPU kernel launches. Across eight workloads, the graph deployment reduced mean end-to-end latency (E2E) by **8.60–21.56%** versus the baseline. We also fixed the server seed and KV cache capacity in this deployment. [SGLang #51749](https://github.com/sgl-project/sglang/pull/51749)
-- **FP8 Decode Indexer.** Verification queries reuse BF16 key tiles and use FP8 scoring. With the 61,440-token prefix, the new configuration lowered time per output token (TPOT) at all four concurrency levels. E2E fell **1.42–1.95%** at concurrency 16, 24 and 32, but rose **0.96%** at 8 as requests waited longer for the first token. [SGLang #55269](https://github.com/sgl-project/sglang/pull/55269)
-- **MegaMoE.** Fusing dispatch, expert computation and combination reduced mean E2E by **8.10–11.08%** over the Indexer configuration at four concurrency levels with the 61,440-token prefix. [SGLang #54934](https://github.com/sgl-project/sglang/pull/54934) · [DeepGEMM #176](https://github.com/sgl-project/DeepGEMM/pull/176)
-- **MegaMHC.** Fusing residual mixing and normalization at sublayer boundaries reduced E2E by **3.11–4.35%** over MegaMoE. All 12 paired runs improved. [SGLang #55218](https://github.com/sgl-project/sglang/pull/55218) · [DeepGEMM #172](https://github.com/sgl-project/DeepGEMM/pull/172)
-- **MegaGate.** Fusing expert routing with preparation for dispatch on Decode reduced mean E2E in **all eight cases**, by **0.04–3.98%**. With a 61,440-token shared prefix, E2E fell **2.19%** at concurrency 16 and **2.01%** at concurrency 24. [DeepGEMM #201](https://github.com/sgl-project/DeepGEMM/pull/201)
-- **Decode KV prefetch.** Decode can restore cached prefixes from Mooncake while Linker prepares the next read during the current transfer. The 1P1D measurements are pending. [SGLang #47919](https://github.com/sgl-project/sglang/pull/47919) · [SGLang #57007](https://github.com/sgl-project/sglang/pull/57007)
-- **Expert parallel load balancing (EPLB).** Transferring E8M0 scales as bytes allows experts to move across ranks. The merged PR’s independent Prefill benchmark reported up to **9.3% lower TTFT** with balancing enabled. [SGLang #50710](https://github.com/sgl-project/sglang/pull/50710)
+Across eight single-host workloads, our final 1P1D configuration reduced mean end-to-end latency (E2E) by **20.40–30.90%** relative to the baseline. The first token arrived sooner, and generating the rest of the response took less time. We report the two-host AgentX replay and the independent expert load balancing benchmark separately.
 
-GSM8K scores ranged from **96.51% to 96.97%** across the 1P1D configurations. Each score comes from one evaluation.
+- **Tail CUDA graphs.** Replaying the Prefill tail cuts CPU kernel launches. Across eight workloads, the graph deployment reduced mean E2E by **8.60–21.56%** versus the baseline. We also fixed the server seed and KV cache capacity in this deployment.
+- **FP8 Decode Indexer.** During DSpark verification, eligible queries from the same request share a key tile unpacked from the FP4 cache and score it in FP8. With the 61,440-token prefix, the new configuration lowered time per output token (TPOT) at all four concurrency levels. E2E fell **1.42–1.95%** at concurrency 16, 24 and 32.
+- **MegaMoE.** Fusing dispatch, expert computation and combination reduced mean E2E by **8.10–11.08%** over the Indexer configuration at four concurrency levels with the 61,440-token prefix.
+- **MegaMHC.** Fusing residual mixing and normalization at sublayer boundaries reduced E2E by **3.11–4.35%** over MegaMoE.
+- **MegaGate.** Fusing expert routing with preparation for dispatch on Decode reduced mean E2E in **all eight cases**, by at most **3.98%**.
+- **HiCache Linker.** Prefill started before the handshake completed, and Decode received cached and newly computed KV blocks in parallel. In a separate two-host AgentX replay at concurrency 96, adding PD coordination to the optimized engine reduced mean time to first token (TTFT) by **4.80%** and median TTFT by **9.36%**.
+- **Expert parallel load balancing (EPLB).** Transferring E8M0 scales as bytes allows experts to move across ranks. The merged PR’s independent Prefill benchmark reported up to **9.3% lower TTFT** with balancing enabled.
+
 
 ## Background
 
@@ -35,7 +36,7 @@ With fewer tokens left to process in the tail, we looked at the cost of launchin
 
 ![Prefill and Decode placement across eight H200 GPUs](/images/blog/deepseek-v41-flash-h200-1p1d/topology.svg)
 
-*Figure 1. One Prefill worker and one Decode worker share eight H200s. The dashed arrows show where each change runs in the measured configurations.*
+*Figure 1. In Sections 1–6, one Prefill worker and one Decode worker share eight H200s. The dashed arrows show where each change runs in the measured configurations.*
 
 | Setting | Value |
 |---|---|
@@ -84,14 +85,13 @@ We started with 16K Prefill chunks, bounded replay and DSpark enabled. We measur
 
 We reran the baseline on the verified 1017 checkpoint. Eight cases completed three runs each, totaling 10,752 successful requests. At 0.93 and concurrency 32, the baseline averaged **1,392.72 ms TTFT, 4.873 ms/token TPOT and 3,882.58 ms E2E**.
 
-**Reading the tables.** TTFT and E2E are in milliseconds, and TPOT is in milliseconds per output token. “Before” identifies the control named in each section. Positive E2E reductions mean faster requests. A dash marks missing measurements or comparisons with incompatible cache conditions. Accuracy changes are in percentage points (pp).
 
 **Performance results**
 
 <div style="overflow-x: auto;">
 <div style="min-width: 550px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Target hit rate | Concurrency | TTFT | TPOT | E2E |
+| Target hit rate | Concurrency | TTFT (ms) | TPOT (ms/token) | E2E (ms) |
 | --- | --- | --- | --- | --- |
 | 0.50 | 4 | 1663.80 | 2.922 | 3156.70 |
 | 0.50 | 8 | 3264.92 | 2.817 | 4704.57 |
@@ -141,7 +141,7 @@ We deployed the tail graph configuration three times and ran all eight workloads
 <div style="overflow-x: auto;">
 <div style="min-width: 940px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Target hit rate | Concurrency | Before TTFT | TTFT | Before TPOT | TPOT | Before E2E | E2E | E2E reduction |
+| Target hit rate | Concurrency | Before TTFT (ms) | TTFT (ms) | Before TPOT (ms/token) | TPOT (ms/token) | Before E2E (ms) | E2E (ms) | E2E reduction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.50 | 4 | 1663.80 | 1213.51 | 2.922 | 3.177 | 3156.70 | 2836.90 | +10.13% |
 | 0.50 | 8 | 3264.92 | 2148.10 | 2.817 | 3.018 | 4704.57 | 3690.45 | +21.56% |
@@ -155,7 +155,9 @@ We deployed the tail graph configuration three times and ran all eight workloads
 </div>
 </div>
 
-Across all eight workloads, TTFT fell while TPOT rose. The shorter wait for the first token outweighed the extra generation time, reducing E2E by **8.60–21.56%**. At 0.93 and concurrency 32, the first token arrived **488.17 ms** sooner. Generating the remaining tokens took about **140 ms** longer, leaving a net saving of **348.40 ms** per request.
+Across all eight workloads, TTFT fell while TPOT rose. The shorter wait for the first token outweighed the extra generation time, reducing mean E2E by **8.60–21.56%**. At 0.93 and concurrency 32, the first token arrived **488.17 ms** sooner. Generating the remaining tokens took **139.77 ms** longer, leaving a net saving of **348.40 ms** per request.
+
+Even after the Prefill optimization, generating the remaining tokens took nearly three quarters of the total request time in this case. We turned to the Decode Indexer, which repeatedly reads the same keys when DSpark verifies several proposed tokens together.
 
 **Accuracy results**
 
@@ -196,19 +198,19 @@ During DSpark verification, several rows from the same request score the same hi
 
 **Baseline.** We compared the FP8 Indexer configuration with the Section 2 tail graph rerun. The new deployment also enabled the SM90 DeepGEMM Prefill path, so the serving results include changes on both workers.
 
-At 0.93, we measured the two configurations in separate batches on the same host, with identical server seeds, KV cache capacities and cache flushes before and after warm-up. At 0.50 and 0.70, only the Indexer runs retained the warm-up cache. We show both means for those four cases and omit the percentage comparison.
+At 0.93, we measured the two configurations in separate batches on the same host, with identical server seeds, KV cache capacities and cache flushes before and after warm-up. At 0.50 and 0.70, the tail graph runs cleared the warm-up cache and the Indexer runs retained it.
 
 **Performance results**
 
 <div style="overflow-x: auto;">
 <div style="min-width: 940px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Target hit rate | Concurrency | Before TTFT | TTFT | Before TPOT | TPOT | Before E2E | E2E | E2E reduction |
+| Target hit rate | Concurrency | Before TTFT (ms) | TTFT (ms) | Before TPOT (ms/token) | TPOT (ms/token) | Before E2E (ms) | E2E (ms) | E2E reduction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.50 | 4 | 1213.51 | 1179.26 | 3.177 | 3.180 | 2836.90 | 2803.87 | — |
-| 0.50 | 8 | 2148.10 | 2105.44 | 3.018 | 2.990 | 3690.45 | 3634.31 | — |
-| 0.70 | 8 | 1094.76 | 1088.96 | 3.517 | 3.430 | 2891.80 | 2843.57 | — |
-| 0.70 | 16 | 2653.34 | 2589.29 | 3.535 | 3.530 | 4459.50 | 4392.95 | — |
+| 0.50 | 4 | 1213.51 | 1179.26 | 3.177 | 3.180 | 2836.90 | 2803.87 | +1.16%† |
+| 0.50 | 8 | 2148.10 | 2105.44 | 3.018 | 2.990 | 3690.45 | 3634.31 | +1.52%† |
+| 0.70 | 8 | 1094.76 | 1088.96 | 3.517 | 3.430 | 2891.80 | 2843.57 | +1.67%† |
+| 0.70 | 16 | 2653.34 | 2589.29 | 3.535 | 3.530 | 4459.50 | 4392.95 | +1.49%† |
 | 0.93 | 8 | 503.30 | 551.72 | 3.691 | 3.641 | 2389.46 | 2412.35 | -0.96% |
 | 0.93 | 16 | 645.61 | 632.39 | 4.284 | 4.231 | 2834.79 | 2794.64 | +1.42% |
 | 0.93 | 24 | 755.59 | 783.43 | 4.897 | 4.745 | 3258.19 | 3208.13 | +1.54% |
@@ -216,6 +218,8 @@ At 0.93, we measured the two configurations in separate batches on the same host
 
 </div>
 </div>
+
+† At 0.50, mean E2E was **1.16%** lower at concurrency 4 and **1.52%** lower at 8. At 0.70, it was **1.67%** lower at concurrency 8 and **1.49%** lower at 16. These differences include the change in cache state, so we cannot isolate the contribution of the Indexer from these four comparisons.
 
 At 0.93, TPOT fell at all four concurrency levels. At concurrency 32, it dropped from **5.146 to 5.028 ms/token**. TTFT also fell by 8.29 ms, bringing E2E down from **3,534.18 to 3,465.39 ms**. E2E fell by **1.42%**, **1.54%** and **1.95%** at concurrency 16, 24 and 32, respectively.
 
@@ -252,7 +256,7 @@ The routed experts use MXFP4 weights. To run them through MegaMoE on Hopper, SGL
 <div style="overflow-x: auto;">
 <div style="min-width: 940px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Target hit rate | Concurrency | Before TTFT | TTFT | Before TPOT | TPOT | Before E2E | E2E | E2E reduction |
+| Target hit rate | Concurrency | Before TTFT (ms) | TTFT (ms) | Before TPOT (ms/token) | TPOT (ms/token) | Before E2E (ms) | E2E (ms) | E2E reduction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.50 | 4 | 1179.26 | 1085.45 | 3.180 | 2.980 | 2803.87 | 2610.59 | +6.89% |
 | 0.50 | 8 | 2105.44 | 1828.37 | 2.990 | 2.840 | 3634.31 | 3281.08 | +9.72% |
@@ -306,7 +310,7 @@ The SM90 kernel computes the updated residual streams, the next mixing coefficie
 <div style="overflow-x: auto;">
 <div style="min-width: 940px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Target hit rate | Concurrency | Before TTFT | TTFT | Before TPOT | TPOT | Before E2E | E2E | E2E reduction |
+| Target hit rate | Concurrency | Before TTFT (ms) | TTFT (ms) | Before TPOT (ms/token) | TPOT (ms/token) | Before E2E (ms) | E2E (ms) | E2E reduction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.50 | 4 | 1085.45 | 1069.31 | 2.980 | 2.870 | 2610.59 | 2537.04 | +2.82% |
 | 0.50 | 8 | 1828.37 | 1789.03 | 2.840 | 2.820 | 3281.08 | 3230.08 | +1.55% |
@@ -336,12 +340,7 @@ In the eight-H200 serving runs at 0.93, TPOT and E2E each fell in **12 of 12 pai
 
 ## 6. Accelerating Expert Routing with MegaGate
 
-A router matrix multiplication produces expert scores for each token. Top-k selection then produces the expert IDs and routing weights needed for dispatch. On eligible SM90 shapes, MegaGate writes routing outputs directly into MegaMoE buffers. The fused pre-dispatch path writes FP8 activations and their scales into the same buffer, avoiding a second quantization step. MegaGate also extends the persistent execution path to smaller aligned projections used by the draft model and allows eligible draft-extension calls to use the same routing path.
-
-| Component | Pull request |
-| --- | --- |
-| DeepGEMM kernel | [#201](https://github.com/sgl-project/DeepGEMM/pull/201) |
-| SGLang integration |  |
+A router matrix multiplication produces expert scores for each token. Top-k selection then produces the expert IDs and routing weights needed for dispatch. On eligible SM90 shapes, the MegaGate kernel in [DeepGEMM PR #201](https://github.com/sgl-project/DeepGEMM/pull/201) writes routing outputs directly into MegaMoE buffers. The fused pre-dispatch path writes FP8 activations and their scales into the same buffer, avoiding a second quantization step. MegaGate also extends the persistent execution path to smaller aligned projections used by the draft model and allows eligible draft-extension calls to use the same routing path.
 
 ![MegaGate prepares routing metadata and quantized inputs for dispatch](/images/blog/deepseek-v41-flash-h200-1p1d/megagate.svg)
 
@@ -356,7 +355,7 @@ A router matrix multiplication produces expert scores for each token. Top-k sele
 <div style="overflow-x: auto;">
 <div style="min-width: 1040px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Target hit rate | Concurrency | Before TTFT | TTFT | Before TPOT | TPOT | Before E2E | E2E | E2E reduction | Pairs faster |
+| Target hit rate | Concurrency | Before TTFT (ms) | TTFT (ms) | Before TPOT (ms/token) | TPOT (ms/token) | Before E2E (ms) | E2E (ms) | E2E reduction | Pairs faster |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.50 | 4 | 1058.15 | 1093.19 | 2.885 | 2.778 | 2532.54 | 2512.59 | +0.79% | 2/3 |
 | 0.50 | 8 | 1836.19 | 1870.84 | 2.786 | 2.700 | 3259.66 | 3250.77 | +0.27% | 3/3 |
@@ -384,29 +383,67 @@ Decode-only MegaGate reduced mean E2E in **all eight cases**. Individual runs we
 </div>
 </div>
 
-## 7. Prefetching Decode KV Cache from Mooncake
+## 7. Overlapping Prefill and KV Transfers with HiCache Linker
 
-### 7.1 Asynchronous Decode KV Cache Restoration
+For this experiment, we ran Prefill and Decode on separate hosts with four H200s each. Decode could now receive KV blocks from two sources. A dedicated 1 TiB RDMA memory pool held reusable prefixes, and Prefill supplied the remaining tokens. We used separate network interfaces for pool traffic and direct Prefill-to-Decode transfers.
 
-A request arriving at Decode can find part of its prefix in the local radix cache and more of it in Mooncake. The Decode worker limits the lookup to the reusable prefix, reserves device slots and asks Linker to restore the matching blocks asynchronously. Once all ranks confirm the restore, Prefill can transfer only the remaining suffix. A failed restore leaves the missing span for the ordinary transfer path. [SGLang PR #47919](https://github.com/sgl-project/sglang/pull/47919)
+### 7.1 Starting Prefill Before the Handshake Completes
 
-### 7.2 Pipelining Linker GET Operations
+Prefill can start computing before Decode reports its destination addresses and cached prefix length. If computation finishes first, Prefill prepares the transfer metadata and holds the send until the information arrives. The sender then skips the prefix already available to Decode and queues the remaining KV blocks without waiting for the scheduler’s next poll. [SGLang PR #58039](https://github.com/sgl-project/sglang/pull/58039) implements this deferred send for Mooncake and NIXL.
 
-Each component needs keys, destination pointers and byte counts before Mooncake can read it. Linker submits one GET to an I/O worker and prepares the next component while the current transfer runs. It checks completion before advancing, so a short read can stop the operation before the destination pages are released. This change applies automatically to the Mooncake prefetch path. [SGLang PR #57007](https://github.com/sgl-project/sglang/pull/57007)
+### 7.2 Restoring the Prefix While Prefill Sends the Suffix
 
-![Decode overlaps preparation of the next Mooncake GET with the current read](/images/blog/deepseek-v41-flash-h200-1p1d/decode-prefetch.svg)
+Decode first checks its local radix cache. For reusable blocks missing locally, it reserves device slots and asks Linker to fetch the blocks asynchronously from Mooncake. [SGLang PR #47919](https://github.com/sgl-project/sglang/pull/47919) adds this restore path.
 
-*Figure 8. Successful restore with two components. Preparation of the second GET overlaps the first read.*
+Within a restore, each component needs keys, destination pointers and byte counts. Linker submits one GET to an I/O worker and prepares the next component while the read is in flight. It checks the current read before submitting the next one. [SGLang PR #57007](https://github.com/sgl-project/sglang/pull/57007) pipelines this preparation.
 
-**Server setup.** Enable `--enable-unified-cache-external-linker` on both workers with the same Mooncake store. Start Decode with `--disaggregation-mode decode --disaggregation-decode-enable-radix-cache`. In `--unified-cache-external-linker-config`, keep the storage settings and set `"load_mode":"prefetch"` and `"decode_prefetch":true`. The PR test uses `"prefetch_policy":"wait_complete"`. Use `"decode_prefetch":false` for the proposed control. The GET pipeline ships in the implementation and requires no additional switch.
+In the basic Linker path, Prefill waits for Decode to confirm how much of the prefix it restored before sending the remaining KV blocks. For the replay, we changed the handshake so Decode publishes destination addresses as soon as it allocates the slots. The Mooncake pool can then write the cached prefix over one network interface while Prefill sends the suffix and sliding-window state over another. Decode waits for both transfers to finish before reading the data. We ported this coordination logic to our SGLang fork in [JIANGBOFENG/sglang #1](https://github.com/JIANGBOFENG/sglang/pull/1).
 
-**Planned baseline.** Use the same 1P1D build, external store, prefix workload and Decode radix cache in both arms. Disable Decode-side Linker prefetch in the control. The MegaGate setting is still pending.
+<div style="overflow-x: auto;">
+<div style="min-width: 760px;">
 
-### Results
+![The basic path finishes restoring the prefix before the direct transfer. In the replay, the Mooncake pool and Prefill write to Decode in parallel.](/images/blog/deepseek-v41-flash-h200-1p1d/decode-prefetch.svg)
+
+</div>
+</div>
+
+*Figure 8. Linker overlaps GET preparation with the preceding read. Publishing the destination addresses early also lets Decode receive the prefix and suffix in parallel.*
+
+**Server setup.** On both workers, enable early Decode allocation and `--enable-unified-cache-external-linker`. Point both workers at the same Mooncake store and set `"load_mode":"prefetch"` and `"prefetch_async_lookup":true` in `--unified-cache-external-linker-config`. On Prefill, add `--optimistic-prefill-attempts 1`. On Decode, enable `--disaggregation-decode-enable-radix-cache` and set `"decode_prefetch":true` in the Linker configuration. The GET pipeline requires no separate switch.
+
+### 7.3 AgentX Replay on Two Hosts
+
+**Workload.** We replayed the Weka Full trace with AgentX at concurrency 96 on the same machines for all three configurations. We kept the requests and their send timestamps fixed. Each configuration contributed **12,000 requests** during minutes 10–60 of the replay.
+
+**Replay configurations.** The replay baseline used the original two-host setup. **Engine only** added the serving engine optimizations while retaining the original handoff between Prefill and Decode. **Engine + PD coordination** kept the same optimized engine, started Prefill before the handshake finished and let Decode receive the prefix and suffix in parallel.
+
+The last column compares the coordinated run with **engine only**, so it measures the combined effect of the changes in Sections 7.1 and 7.2. We measured all three configurations on the original experimental checkout. [PR #1](https://github.com/JIANGBOFENG/sglang/pull/1) reports CPU checks for the public port. The two-host replay has yet to be verified on that port.
+
+<div style="overflow-x: auto;">
+<div style="min-width: 850px; font-size: 15px; font-variant-numeric: tabular-nums;">
+
+| Metric | Replay baseline | Engine only | Engine + PD coordination | Change vs. engine only |
+| --- | ---: | ---: | ---: | ---: |
+| Mean TTFT (ms) | 2,260.16 | 788.78 | 750.96 | −4.80% |
+| P50 TTFT (ms) | 1,226.09 | 336.02 | 304.56 | −9.36% |
+| P90 TTFT (ms) | 4,104 | 1,407 | 1,345 | −4.36% |
+| P95 TTFT (ms) | 8,583 | 2,297 | 2,224 | −3.20% |
+| Mean TPOT (ms/token) | 13.04 | 11.00 | 10.95 | −0.43% |
+| P50 TPOT (ms/token) | 13.07 | 10.92 | 10.90 | −0.18% |
+| P95 TPOT (ms/token) | 17.53 | 14.84 | 14.60 | −1.57% |
+
+</div>
+</div>
+
+Negative values indicate lower latency. The replay reports percentage changes separately from the rounded latencies shown here.
+
+Median TTFT showed the largest relative improvement, falling from **336.02 to 304.56 ms (9.36%)**. Mean TTFT fell by **37.82 ms (4.80%)** and P95 TTFT by **73 ms (3.20%)**. Mean TPOT fell by **0.43%**, from 11.00 to 10.95 ms/token.
 
 ## 8. Enabling Expert Parallel Load Balancing for MXFP4 Models
 
-When routing concentrates tokens on one rank, the other ranks can finish early and wait for it. Expert parallel load balancing (EPLB) can move an expert to another rank as routing demand changes. With the Humming backend, an expert's weights can carry E8M0 scale tensors. NCCL's point-to-point interface lacked a mapping for that dtype, so a cross-rank migration could fail. The merged fix sends and receives a byte view of each scale tensor. The view shares its storage with the original tensor and preserves every encoded scale. A two-rank regression verified byte equality across local reordering, cross-rank transfers and repeated migrations. [SGLang PR #50710](https://github.com/sgl-project/sglang/pull/50710)
+This section uses the independent Prefill benchmarks from the merged [SGLang PR #50710](https://github.com/sgl-project/sglang/pull/50710). We report these results separately from the single-host 1P1D measurements and the two-host AgentX replay.
+
+When routing concentrates tokens on one rank, the other ranks can finish early and wait for it. Expert parallel load balancing (EPLB) can move an expert to another rank as routing demand changes. With the Humming backend, an expert's weights can carry E8M0 scale tensors. NCCL's point-to-point interface lacked a mapping for that dtype, so a cross-rank migration could fail. The merged fix sends and receives a byte view of each scale tensor. The view shares its storage with the original tensor and preserves every encoded scale. A two-rank regression verified byte equality across local reordering, cross-rank transfers and repeated migrations.
 
 ![EPLB transfers E8M0 scales as bytes between ranks](/images/blog/deepseek-v41-flash-h200-1p1d/eplb.svg)
 
@@ -414,16 +451,14 @@ When routing concentrates tokens on one rank, the other ranks can finish early a
 
 **Server setup.** The PR’s Humming example enables balancing on Prefill with `--enable-eplb --eplb-algorithm auto --eplb-rebalance-num-iterations 10`. It collects routing statistics with `--expert-distribution-recorder-mode stat --expert-distribution-recorder-buffer-size 10`. The byte-view fix applies automatically during migration.
 
-**Baseline.** The following comparisons come from the merged EPLB PR. Each row uses the PR’s own Prefill deployment with expert parallel load balancing disabled as its control. Each comparison then enables balancing on that deployment. These measurements are independent of the 1017 runs above.
-
-We calculated E2E reductions from the rounded latencies published in the PR. The timing table measures the effect of enabling load balancing. The byte-equality regression checks that the scales survive migration.
+**Baseline.** Each row compares the same Prefill deployment with EPLB disabled and enabled. We calculated E2E reductions from the rounded latencies in the PR. The timings measure the effect of enabling load balancing. The byte-equality regression checks that the scales survive migration.
 
 **Performance results**
 
 <div style="overflow-x: auto;">
 <div style="min-width: 1060px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Prefill backend | Target hit rate | Concurrency | Before TTFT | TTFT | Before TPOT | TPOT | Before E2E | E2E | E2E reduction |
+| Prefill backend | Target hit rate | Concurrency | Before TTFT (ms) | TTFT (ms) | Before TPOT (ms/token) | TPOT (ms/token) | Before E2E (ms) | E2E (ms) | E2E reduction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | EP4/TP4 | 0.70 | 8 | 2085 | 2018 | 2.27 | 2.26 | 3243 | 3171 | +2.22% |
 | EP4/TP4 | 0.70 | 16 | 5300 | 5180 | 2.30 | 2.25 | 6474 | 6330 | +2.22% |
@@ -441,7 +476,7 @@ We calculated E2E reductions from the rounded latencies published in the PR. The
 </div>
 </div>
 
-The largest TTFT reduction was **9.3%** with DeepEP at concurrency 8 and the 0.70 prefix label. In the EP4/TP4 case with the longer prefix at the same concurrency, TTFT rose by 12 ms. [Original timing table](https://github.com/user-attachments/assets/efc966d0-421e-4956-ad06-a44a625f1f5c)
+Enabling EPLB reduced E2E in **9 of 12 configurations**, including all four cases at the 0.70 target hit rate. The largest TTFT reduction was **9.3%** with DeepEP at concurrency 8 and a target hit rate of 0.70. At the same concurrency with a target hit rate of 0.93, TTFT rose by 12 ms on EP4/TP4 and 2 ms on DeepEP. [Original timing table](https://github.com/user-attachments/assets/efc966d0-421e-4956-ad06-a44a625f1f5c)
 
 **Accuracy results**
 
@@ -461,7 +496,17 @@ The PR used a 2,048-token output cap for GSM8K. The 1017 evaluations in Sections
 
 ### End-to-End Serving Performance
 
-At concurrency 32 with a 61,440-token shared prefix, the tail graph deployment saved **348.40 ms** per request over the baseline. The FP8 Indexer configuration saved another **68.79 ms** over the tail graph run. MegaMoE then saved **365.87 ms**, mostly during generation, and MegaMHC saved another **117.06 ms**.
+On a single eight-H200 host, the optimizations in Sections 2–6 reduced mean end-to-end latency from **3,882.58 to 2,976.02 ms (23.35%)** at concurrency 32 with a 61,440-token shared prefix. Across all eight workloads, the overall E2E reduction ranged from **20.40% to 30.90%**.
+
+<div style="overflow-x: auto;">
+<div style="min-width: 760px;">
+
+![Mean latency at concurrency 32 with a 61,440-token shared prefix. The final configuration saved 497.73 ms before the first token and 408.83 ms during generation.](/images/blog/deepseek-v41-flash-h200-1p1d/latency-breakdown.svg)
+
+</div>
+</div>
+
+*Figure 10. Each bar splits mean E2E into time to first token and the time spent generating the remaining tokens (E2E minus TTFT). The final configuration saved **906.56 ms** per request, with **497.73 ms** saved before the first token and **408.83 ms** after it.*
 
 <div style="overflow-x: auto;">
 <div style="min-width: 790px; font-size: 15px; font-variant-numeric: tabular-nums;">
@@ -473,32 +518,49 @@ At concurrency 32 with a 61,440-token shared prefix, the tail graph deployment s
 | §3 + FP8 Indexer | 896.26 | 5.028 | 3,465.39 | 96.82% | 10.75% |
 | §4 + MegaMoE | 905.23 | 4.294 | 3,099.52 | 96.82% | 20.17% |
 | §5 + MegaMHC | 858.06 | 4.157 | 2,982.46 | 96.51% | 23.18% |
+| **§6 + MegaGate** | **894.99** | **4.072** | **2,976.02** | **96.89%** | **23.35%** |
 
 </div>
 </div>
-
-By Section 5, mean E2E had fallen **23.18%** from the Section 1 baseline. MegaMoE and MegaMHC together reduced E2E by **13.94%** relative to Section 3. We measured MegaGate separately on the newer draft build. At the same load it reduced E2E from 2,988.80 to 2,976.02 ms, a **0.43%** difference.
 
 **Mean E2E by configuration (ms) and overall reduction**
 
-The last column compares the final deployment (6B) with the baseline (1) at each workload. It includes all changes between deployments, including the DSpark update. To isolate MegaGate, compare 6B with 6A. For intermediate steps, compare Sections 2–5 at 0.93 and Sections 3–5 at 0.50 and 0.70, where the cache procedure changed after Section 2. Section 7 is awaiting measurements, and Section 8 uses a separate benchmark.
+Column 6 shows MegaGate enabled on Decode (6B in Section 6). The change from Section 5 also includes a DSpark update. In the paired comparison with the same DSpark implementation at concurrency 32, enabling MegaGate reduced mean E2E from 2,988.80 to 2,976.02 ms (**0.43%**).
 
 <div style="overflow-x: auto;">
-<div style="min-width: 1170px; font-size: 15px; font-variant-numeric: tabular-nums;">
+<div style="min-width: 1080px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Target hit rate | Concurrency | 1 Baseline | 2 Tail graph | 3 Indexer | 4 MegaMoE | 5 MegaMHC | 6A Gate off | 6B Decode gate | E2E reduction (1 → 6B) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: |
-| 0.50 | 4 | 3156.70 | 2836.90 | 2803.87 | 2610.59 | 2537.04 | 2532.54 | 2512.59 | 20.40% |
-| 0.50 | 8 | 4704.57 | 3690.45 | 3634.31 | 3281.08 | 3230.08 | 3259.66 | 3250.77 | 30.90% |
-| 0.70 | 8 | 3201.38 | 2891.80 | 2843.57 | 2634.35 | 2539.49 | 2531.89 | 2520.52 | 21.27% |
-| 0.70 | 16 | 5642.88 | 4459.50 | 4392.95 | 3957.93 | 3903.25 | 3941.65 | 3940.12 | 30.18% |
-| 0.93 | 8 | 2665.46 | 2389.46 | 2412.35 | 2217.03 | 2134.11 | 2191.64 | 2104.33 | 21.05% |
-| 0.93 | 16 | 3118.77 | 2834.79 | 2794.64 | 2523.34 | 2413.51 | 2421.43 | 2368.35 | 24.06% |
-| 0.93 | 24 | 3564.93 | 3258.19 | 3208.13 | 2852.64 | 2763.94 | 2760.52 | 2705.05 | 24.12% |
-| 0.93 | 32 | 3882.58 | 3534.18 | 3465.39 | 3099.52 | 2982.46 | 2988.80 | 2976.02 | 23.35% |
+| Target hit rate | Concurrency | 1 Baseline | 2 Tail graph | 3 Indexer | 4 MegaMoE | 5 MegaMHC | 6 MegaGate | E2E reduction (1 → 6) |
+| --- | --- | --- | --- | --- | --- | --- | --- | ---: |
+| 0.50 | 4 | 3156.70 | 2836.90 | 2803.87 | 2610.59 | 2537.04 | 2512.59 | 20.40% |
+| 0.50 | 8 | 4704.57 | 3690.45 | 3634.31 | 3281.08 | 3230.08 | 3250.77 | 30.90% |
+| 0.70 | 8 | 3201.38 | 2891.80 | 2843.57 | 2634.35 | 2539.49 | 2520.52 | 21.27% |
+| 0.70 | 16 | 5642.88 | 4459.50 | 4392.95 | 3957.93 | 3903.25 | 3940.12 | 30.18% |
+| 0.93 | 8 | 2665.46 | 2389.46 | 2412.35 | 2217.03 | 2134.11 | 2104.33 | 21.05% |
+| 0.93 | 16 | 3118.77 | 2834.79 | 2794.64 | 2523.34 | 2413.51 | 2368.35 | 24.06% |
+| 0.93 | 24 | 3564.93 | 3258.19 | 3208.13 | 2852.64 | 2763.94 | 2705.05 | 24.12% |
+| 0.93 | 32 | 3882.58 | 3534.18 | 3465.39 | 3099.52 | 2982.46 | 2976.02 | 23.35% |
 
 </div>
 </div>
+
+**§7 · Two-host AgentX replay, concurrency 96**
+
+We then evaluated PD coordination on a two-host deployment using the AgentX Weka Full replay at concurrency 96. With the engine optimizations already enabled, overlapping Prefill computation and KV transfers further reduced mean TTFT by **4.80%** and median TTFT by **9.36%**.
+
+<div style="overflow-x: auto;">
+<div style="min-width: 700px; font-size: 15px; font-variant-numeric: tabular-nums;">
+
+| Configuration | Mean TTFT (ms) | P50 TTFT (ms) | Mean TPOT (ms/token) |
+|---|---:|---:|---:|
+| Baseline | 2,260.16 | 1,226.09 | 13.04 |
+| Engine optimizations | 788.78 | 336.02 | 11.00 |
+| + PD coordination | **750.96** | **304.56** | **10.95** |
+
+</div>
+</div>
+
+The replay uses a different deployment topology and request schedule, so we report its results separately.
 
 ### GSM8K Accuracy
 
@@ -526,7 +588,7 @@ The two MegaGate configurations answered 1,271 questions correctly in common. Fi
 
 ### Measurement Methodology
 
-Use SGLang’s `generated-shared-prefix` workload with one group, ten warm-up requests and seed `42 + shared_prefix_length + concurrency`. Start each revision with the worker settings in its section. For the controlled reruns, flush both workers directly before and after warm-up. Verify four successful responses per run and compare newly computed token counts at each concurrency.
+For Sections 1–6, use SGLang’s `generated-shared-prefix` workload with one group, ten warm-up requests and seed `42 + shared_prefix_length + concurrency`. Start each revision with the worker settings in its section. For the controlled reruns, flush both workers directly before and after warm-up. Verify four successful responses per run and compare newly computed token counts at each concurrency.
 
 For each matched comparison, E2E reduction equals `100 × (1 − treatment mean / control mean)`. A negative reduction means the request took longer.
 
@@ -553,21 +615,21 @@ At each concurrency level in the 0.93 workload, we checked three runs each for S
 
 ### Software Revisions and Pull Requests
 
-The revisions identify the builds used in each experiment. The linked PRs describe the implementations, which may have evolved since those runs.
+For Sections 1–6, use the linked **Public checkout** hashes from our [reproduction branch](https://github.com/JIANGBOFENG/sglang/tree/codex/dsv41-flash-h200-1p1d-repro). Each public revision has the same source tree as its corresponding experimental revision. For Section 7, the link points to the merge of the public port into our fork. For Section 8, it points to the upstream EPLB merge.
 
 <div style="overflow-x: auto;">
-<div style="min-width: 760px; font-size: 15px;">
+<div style="min-width: 860px; font-size: 15px;">
 
-| Section | SGLang revision | SGLang reference |
-|---|---|---|
-| 1 · Baseline | [`fba287ba36`](https://github.com/sgl-project/sglang/commit/fba287ba3613bb3d0d997b1c655bcaddd6f1e2d6) | [Part I](https://www.lmsys.org/blog/2026-11-05-deepseek-v41-h200-pd-optimization/) |
-| 2 · Tail graph | `b6c13d767c` | [SGLang #51749](https://github.com/sgl-project/sglang/pull/51749) |
-| 3 · FP8 Indexer | `77d752c6c3` | [SGLang #55269](https://github.com/sgl-project/sglang/pull/55269) |
-| 4 · MegaMoE | `2b40a66282` | [SGLang #54934](https://github.com/sgl-project/sglang/pull/54934) |
-| 5 · MegaMHC | `dbe57d15f7` | [SGLang #55218](https://github.com/sgl-project/sglang/pull/55218) |
-| 6 · MegaGate | `71062a96b6` | — |
-| 7 · KV prefetch | Pending | [SGLang #47919](https://github.com/sgl-project/sglang/pull/47919) · [SGLang #57007](https://github.com/sgl-project/sglang/pull/57007) |
-| 8 · EPLB | PR benchmark | [SGLang #50710](https://github.com/sgl-project/sglang/pull/50710) |
+| Section | Experiment SHA | Public checkout | References |
+|---|---|---|---|
+| 1 · Baseline | `fba287ba36` | [`fba287ba36`](https://github.com/JIANGBOFENG/sglang/commit/fba287ba3613bb3d0d997b1c655bcaddd6f1e2d6) | [Part I](https://www.lmsys.org/blog/2026-11-05-deepseek-v41-h200-pd-optimization/) |
+| 2 · Tail graph | `b6c13d767c` | [`1266091adb`](https://github.com/JIANGBOFENG/sglang/commit/1266091adbcd7ac0e042f44ce19d577f4c33a9e4) | [SGLang #51749](https://github.com/sgl-project/sglang/pull/51749) |
+| 3 · FP8 Indexer | `77d752c6c3` | [`4a2515a1bf`](https://github.com/JIANGBOFENG/sglang/commit/4a2515a1bfa8e4bb54f77dfb16a3fdbabf174aae) | [SGLang #55269](https://github.com/sgl-project/sglang/pull/55269) |
+| 4 · MegaMoE | `2b40a66282` | [`11a5dc8b5c`](https://github.com/JIANGBOFENG/sglang/commit/11a5dc8b5cb3ca5d7bdab354fbfbe8463f511957) | [SGLang #54934](https://github.com/sgl-project/sglang/pull/54934) · [DeepGEMM #176](https://github.com/sgl-project/DeepGEMM/pull/176) |
+| 5 · MegaMHC | `dbe57d15f7` | [`f715fa169a`](https://github.com/JIANGBOFENG/sglang/commit/f715fa169a8f4bae45a3a406ef978ce0dc4b6a2d) | [SGLang #55218](https://github.com/sgl-project/sglang/pull/55218) · [DeepGEMM #172](https://github.com/sgl-project/DeepGEMM/pull/172) · [#205](https://github.com/sgl-project/DeepGEMM/pull/205) |
+| 6 · MegaGate | `71062a96b6` | [`632ee70201`](https://github.com/JIANGBOFENG/sglang/commit/632ee70201435752cd83f5a81eea2e7db3fd13e6) | [DeepGEMM #201](https://github.com/sgl-project/DeepGEMM/pull/201) · [#205](https://github.com/sgl-project/DeepGEMM/pull/205) |
+| 7 · HiCache Linker | — | [`6ce1161550`](https://github.com/JIANGBOFENG/sglang/commit/6ce1161550536d6cd3d21bbf2ff8d11ea0eeefd0) | [SGLang #58039](https://github.com/sgl-project/sglang/pull/58039) · [SGLang #47919](https://github.com/sgl-project/sglang/pull/47919) · [SGLang #57007](https://github.com/sgl-project/sglang/pull/57007) |
+| 8 · EPLB | — | [`3e0c3c36b2`](https://github.com/sgl-project/sglang/commit/3e0c3c36b25ebf21b78732738908614002767967) | [SGLang #50710](https://github.com/sgl-project/sglang/pull/50710) |
 
 </div>
 </div>
@@ -580,7 +642,9 @@ For Section 5 (experiment `25d73959`), check out [`1d310dcb9f`](https://github.c
 
 ## Reproduction
 
-Use the 1017 checkpoint on one eight-H200 host. For Sections 5 and 6, follow the [checkout and wheel build instructions in DeepGEMM #205](https://github.com/sgl-project/DeepGEMM/pull/205) before launching either worker. In each terminal, set `MODEL` to the checkpoint directory and supply the same `SGLANG_ADMIN_API_KEY` through the environment. The commands use `bond0` for Gloo and NCCL. Set `RUN_DIR` to a fresh, existing output directory for each run and `GSM8K_PATH` to the 1,319-question test set.
+The commands below cover Sections 1–6. Use the 1017 checkpoint on one eight-H200 host. Follow the [environment setup guide](https://github.com/JIANGBOFENG/sglang/blob/abe03ca40c227d0c972d819b9fd82be562113e86/REPRODUCE.md#install-the-section-6-environment) to install SGLang and its dependencies. For Sections 5 and 6, follow the [checkout and wheel build instructions in DeepGEMM #205](https://github.com/sgl-project/DeepGEMM/pull/205) before launching either worker.
+
+In each terminal, set `MODEL` to the checkpoint directory and supply the same `SGLANG_ADMIN_API_KEY` through the environment. The commands use `bond0` for Gloo and NCCL. Set `RUN_DIR` to a fresh, existing output directory for each run and `GSM8K_PATH` to the 1,319-question test set.
 
 ### Prefill and Decode Launch Commands
 
@@ -705,25 +769,15 @@ python -m sglang_router.launch_router --pd-disaggregation \
 
 ### Performance Benchmark
 
-The example uses the 0.93 workload at concurrency 24. The seed is `42 + 61440 + 24 = 61506`. For other cases, use the lengths, request count and concurrency from the workload table in the Background section. Set both `--num-prompts` and `--gsp-prompts-per-group` to the request count.
+We use SGLang’s `generated-shared-prefix` workload with a [benchmark entry point](https://github.com/JIANGBOFENG/sglang/blob/abe03ca40c227d0c972d819b9fd82be562113e86/benchmark/dsv41_h200_1p1d/benchmark_runner.py) that flushes both workers directly before and after warm-up. When reproducing an earlier revision, obtain this script separately from the reproduction branch.
 
-<details>
-<summary>Clear both worker caches before warm-up</summary>
-
-```bash
-curl -sS -i -X POST 'http://127.0.0.1:30011/flush_cache?timeout=60' \
-  -H "Authorization: Bearer $SGLANG_ADMIN_API_KEY"
-curl -sS -i -X POST 'http://127.0.0.1:30012/flush_cache?timeout=60' \
-  -H "Authorization: Bearer $SGLANG_ADMIN_API_KEY"
-```
-
-</details>
+The following example uses a 61,440-token shared prefix, a 4,096-token request suffix, a target output length of 512 tokens and concurrency 24. The benchmark seed is `42 + 61440 + 24 = 61506`.
 
 <details>
 <summary>Serving benchmark · 61,440 shared tokens, concurrency 24</summary>
 
 ```bash
-python -m sglang.benchmark.serving \
+python benchmark/dsv41_h200_1p1d/benchmark_runner.py \
   --backend sglang --host 127.0.0.1 --port 8009 --model "$MODEL" \
   --dataset-name generated-shared-prefix --gsp-num-groups 1 \
   --num-prompts 512 --gsp-prompts-per-group 512 \
@@ -734,7 +788,9 @@ python -m sglang.benchmark.serving \
 
 </details>
 
-The CLI sends its post-warm-up `--flush-cache` request to the router. The controlled measurements used a benchmark callback that issued the two direct worker requests above again after warm-up, before the first measured request. Check that both workers actually clear their caches at each boundary. A router response of HTTP 206 occurred in the historical runs when both workers returned 401. Such runs belong to the warm-cache group.
+Verify that both `VERIFIED_INITIAL_FLUSH` and `VERIFIED_WORKER_FLUSH` report HTTP 200 for the Prefill and Decode workers. Each controlled run should produce four successful cache flushes.
+
+For other workloads, adjust the prefix length, suffix length, concurrency and request count according to the workload table in the Background section. Set both `--num-prompts` and `--gsp-prompts-per-group` to the request count and use `42 + shared_prefix_length + concurrency` as the seed.
 
 ### Accuracy Evaluation
 
@@ -748,3 +804,13 @@ sgl-eval run gsm8k --base-url http://127.0.0.1:8009/v1 \
 ```
 
 </details>
+
+### Section 7 · Two-Host Replay
+
+Check out [`6ce1161550`](https://github.com/JIANGBOFENG/sglang/commit/6ce1161550536d6cd3d21bbf2ff8d11ea0eeefd0) in [our SGLang fork](https://github.com/JIANGBOFENG/sglang). Run one four-GPU Prefill worker and one four-GPU Decode worker on separate hosts. On each host, dedicate one RDMA interface to the 1 TiB Mooncake store and pass the other GPU-local interfaces to `--disaggregation-ib-device`. See [Section 7 of the reproduction guide](https://github.com/JIANGBOFENG/sglang/blob/6ce1161550536d6cd3d21bbf2ff8d11ea0eeefd0/REPRODUCE.md#7-hicache-linker-with-split-pd-transfers) for the supported layouts and launch settings.
+
+To compare transfer policies in the public port, keep the Prefill, radix cache and Linker settings fixed. On Decode, set `decode_pool_share` to `0` for direct transfer, `50` to query up to half the eligible missing FULL pages (rounded down), or `100` to query all of them. These percentages refer to page counts. The three configurations in Section 7.3 compare engine and PD optimizations, so they do not correspond to these three share values.
+
+Replay the same Weka Full requests at their recorded send times with AgentX at concurrency 96. For each configuration, collect TTFT and TPOT over minutes 10–60 and check that the window contains 12,000 requests. Compare the coordinated run with the engine-only run.
+
+Reproducing the original measurements requires the Weka Full trace and its request timestamps. [JIANGBOFENG/sglang #1](https://github.com/JIANGBOFENG/sglang/pull/1) documents the checks performed on the public port.
