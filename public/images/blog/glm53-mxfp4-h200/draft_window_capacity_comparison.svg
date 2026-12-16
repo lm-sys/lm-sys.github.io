@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="580" viewBox="0 0 1320 580" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Windowed Draft KV: More Capacity for Target KV</title>
+  <desc id="desc">With the same decode configuration, FP8 draft KV drops from 18.28 to 0.80 GiB/GPU. Target capacity grows from 7.67M to 10.80M tokens (+40.81%). M means one million.</desc>
+  <rect width="1320" height="580" fill="white" />
+  <g font-family="STHeiti, PingFang SC, Microsoft YaHei, sans-serif" fill="#17324D">
+    <g transform="translate(20 0)">
+      <text x="660" y="49" font-size="30" fill="#17324D" font-weight="600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Windowed Draft KV: More Capacity for Target KV</text>
+      <text x="660" y="82" font-size="18" fill="#596F83" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">MXFP4 · 4 H200s for decode · Static memory fraction 85% · Max running requests 128</text>
+      <rect x="40" y="110" width="1200.00" height="330" rx="14" fill="#F7FAFC" stroke="none" />
+      <text x="60" y="148" font-size="22" fill="#17324D" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">KV allocation under the same memory budget</text>
+      <rect x="858" y="130" width="18.00" height="18" rx="3" fill="#84B7DE" stroke="none" />
+      <text x="885" y="146" font-size="17" fill="#17324D" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Target KV</text>
+      <rect x="1045" y="130" width="18.00" height="18" rx="3" fill="#D9B86C" stroke="none" />
+      <text x="1072" y="146" font-size="17" fill="#17324D" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Draft KV</text>
+      <text x="65" y="210" font-size="23" fill="#17324D" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Full pool</text>
+      <rect x="245" y="175" width="930.00" height="56" rx="0" fill="#D4E1EA" stroke="none" />
+      <rect x="245" y="175" width="651.61" height="56" rx="0" fill="#84B7DE" stroke="none" />
+      <rect x="896.6088379705401" y="175" width="278.24" height="56" rx="0" fill="#D9B86C" stroke="none" />
+      <text x="270" y="210" font-size="21" fill="#17324D" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Target ≈ 42.81 GiB</text>
+      <text x="1035.7283142389524" y="210" font-size="19" fill="#17324D" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Draft ≈ 18.28 GiB</text>
+      <text x="245" y="258" font-size="19" fill="#596F83" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Target capacity: 7.67M tokens</text>
+      <text x="65" y="335" font-size="23" fill="#17324D" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif"><tspan x="65" y="322">Windowed</tspan><tspan x="65" y="348">ring pool</tspan></text>
+      <rect x="245" y="300" width="930.00" height="56" rx="0" fill="#D4E1EA" stroke="none" />
+      <rect x="245" y="300" width="917.52" height="56" rx="0" fill="#84B7DE" stroke="none" />
+      <rect x="1162.518821603928" y="300" width="12.18" height="56" rx="0" fill="#D9B86C" stroke="none" />
+      <text x="270" y="335" font-size="21" fill="#17324D" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Target ≈ 60.28 GiB</text>
+      <text x="245" y="383" font-size="19" fill="#596F83" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Target capacity: 10.80M tokens</text>
+      <path d="M1169 357 V389 H1124" fill="none" stroke="#86652A" stroke-width="1.5" />
+      <text x="1120" y="407" font-size="18" fill="#86652A" font-weight="400" text-anchor="end" font-family="Arial, Helvetica, sans-serif">Draft ≈ 0.80 GiB</text>
+    </g>
+    <rect x="60" y="458" width="1200" height="54" rx="12" fill="#E9F6F2" />
+    <text x="660" y="493" font-size="23" fill="#158579" font-weight="600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">Draft frees ≈ 17.48 GiB/GPU; target holds 3.13M more tokens (+40.81%)</text>
+    <text x="60" y="550" font-size="17" fill="#596F83" text-anchor="start" font-family="Arial, Helvetica, sans-serif">M = 10⁶; GiB per GPU, token capacity per TP instance; both use FP8 draft KV.</text>
+  </g>
+</svg>
