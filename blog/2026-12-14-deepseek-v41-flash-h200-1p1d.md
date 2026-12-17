@@ -1,6 +1,6 @@
 ---
 title: "Optimizing DeepSeek-V4.1-Flash on H200 with SGLang PD Disaggregation — Part II"
-author: "Bofeng Jiang, Bingjia Wang, Siyuan Chen, Jincong Chen, Yongxu Ai, Kaixin Shen, Jingtong Wu, Chunmao Zhu and Jiangming Yang — Ant International AI Infra Team"
+author: "Bofeng Jiang, Bingjia Wang, Siyuan Chen, Jincong Chen, Xiangxiang Gao, Yongxu Ai, Kaixin Shen, Jingtong Wu, Chunmao Zhu and Jiangming Yang — Ant International AI Infra Team"
 date: "December 14, 2026"
 previewImg: /images/blog/deepseek-v41-flash-h200-1p1d/cover.png
 description: "On eight H200s, mean end-to-end latency for DeepSeek-V4.1-Flash fell 21.05–24.12% at a target cache hit rate of 0.93. Historical comparisons at 0.50 and 0.70 showed reductions of 20.40–30.90% with less control over cache state."
@@ -429,7 +429,7 @@ Point both workers at the same Mooncake store and set `"load_mode":"prefetch"` a
 
 ### 7.3 AgentX Replay on Two Hosts
 
-**Workload.** We used AgentX to replay the same request trace at concurrency 96 on the same two hosts for all three configurations. We kept the requests and their send timestamps fixed. Each configuration contributed **12,000 requests** during minutes 10–60 of the replay.
+**Workload.** We used AgentX to replay [SemiAnalysis’s public full-context traces](https://github.com/SemiAnalysisAI/agentx-harness/blob/master/docs/tutorials/weka-trace.md#loading-from-huggingface-no-download-required) (WEKA Full) at concurrency 96. WEKA refers to the trace format. We measured latency on the same two H200 hosts with identical requests and send times across all three configurations. Each configuration contributed **12,000 requests** during minutes 10–60 of the replay.
 
 **Replay configurations.** The replay baseline used the original two-host setup. **Engine only** added the serving engine optimizations while retaining the original handoff between Prefill and Decode. **Engine + PD coordination** kept the same optimized engine, started Prefill before the handshake finished and let Decode receive the prefix and suffix in parallel.
 
@@ -833,6 +833,6 @@ Check out [`6ce1161550`](https://github.com/JIANGBOFENG/sglang/commit/6ce1161550
 
 To compare transfer policies in the public port, keep the Prefill, radix cache and Linker settings fixed. On Decode, set `decode_pool_share` to `0` for direct transfer, `50` to query up to half the eligible missing FULL pages (rounded down), or `100` to query all of them. These percentages refer to page counts. The three configurations in Section 7.3 compare engine and PD optimizations, so they do not correspond to these three share values.
 
-For a comparable run, replay the same requests at the same send times with AgentX at concurrency 96. For each configuration, collect TTFT and TPOT over minutes 10–60 and compare the coordinated run with the engine-only run.
+For a comparable run, choose a public full-context WEKA dataset and replay it with AgentX at concurrency 96. Keep the requests and send times fixed across configurations. Collect TTFT and TPOT over minutes 10–60 and compare the coordinated run with the engine-only run.
 
-Matching the original 12,000-request window requires the original trace and send timestamps. The [public port](https://github.com/JIANGBOFENG/sglang/pull/1) provides the implementation and CPU checks. The trace and replay schedule are separate inputs.
+Matching our 12,000-request window exactly requires the same dataset revision, request selection and send schedule. The [public port](https://github.com/JIANGBOFENG/sglang/pull/1) provides the implementation and CPU checks.
