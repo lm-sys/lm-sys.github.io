@@ -22,8 +22,8 @@
     <text x="541" y="138" font-size="18" font-weight="600" fill="#163049">Mooncake</text>
     <text x="541" y="194" font-size="17" font-weight="600" fill="#163049">KV + state</text>
     <path d="M883 167 L928 167" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
-    <rect x="211" y="21" width="248" height="56" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
-    <text x="335" y="56" font-size="21" font-weight="600" fill="#164992">§2  Tail graph</text>
+    <rect x="146" y="21" width="378" height="56" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="335" y="56" font-size="21" font-weight="600" fill="#164992">§2  Tail graph   ·   §3  Indexer</text>
     <rect x="560" y="21" width="378" height="56" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
     <text x="749" y="56" font-size="21" font-weight="600" fill="#075f57">§3  Indexer   ·   §6  MegaGate</text>
     <path d="M335 77 L335 114" fill="none" stroke="#506984" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow)"/>

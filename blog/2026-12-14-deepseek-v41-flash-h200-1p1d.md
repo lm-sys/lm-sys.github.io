@@ -9,7 +9,7 @@ type: blog
 
 **SGLang base commit** [`fba287ba3613bb3d0d997b1c655bcaddd6f1e2d6`](https://github.com/sgl-project/sglang/commit/fba287ba3613bb3d0d997b1c655bcaddd6f1e2d6) · **Checkpoint** DeepSeek-V4.1-Flash-1017 · **Hardware** 8 × NVIDIA H200
 
-**Upstream status (December 16, 2026).** Sections 2–7 use experimental builds. Several SGLang changes are still under review, and Section 7 also uses a modified KV transfer protocol. To reproduce Sections 1–6, use the [pinned revisions](#software-revisions-and-pull-requests) and their matching flags. SGLang `main` alone does not include the full setup. The EPLB fix in Section 8 has merged.
+**Upstream status (December 18, 2026).** Sections 2–7 use experimental builds. Several SGLang changes are still under review, and Section 7 also uses a modified KV transfer protocol. To reproduce Sections 1–6, use the [pinned revisions](#software-revisions-and-pull-requests) and their matching flags. SGLang `main` alone does not include the full setup. The EPLB fix in Section 8 has merged.
 
 ## TL;DR
 
@@ -32,7 +32,7 @@ With cache state controlled at each stage, our final 1P1D configuration reduced 
 
 In our first study, requests queued on the Prefill worker while Decode still had cache capacity. We aligned BF16 Indexer score widths, scored only eligible candidates and fused the score epilogue. Larger Prefill chunks and reduce-scatter for MoE outputs reduced overhead elsewhere. Bounded replay let late decoder layers reuse compressed history and reconstruct sliding-window state over a short tail. [Part I](https://www.lmsys.org/blog/2026-11-05-deepseek-v41-h200-pd-optimization/)
 
-With fewer tokens left to process in the tail, we looked at the cost of launching its kernels. Meanwhile, Decode still scores a long history during speculative verification, and both workers route tokens through experts. We wanted to know which of these costs mattered most to a client waiting for a complete response.
+With fewer tokens left to process in the tail, we looked at the cost of launching its kernels. Meanwhile, Decode still scores a long history during speculative verification, and both workers route tokens through experts. We measured how client latency changed as we optimized each stage in turn.
 
 ### Serving Architecture and Measurement Setup
 
@@ -50,11 +50,11 @@ With fewer tokens left to process in the tail, we looked at the cost of launchin
 | Speculative decoding | DSpark |
 | KV transfer | Mooncake |
 | Prefill chunk size | 16,384 tokens |
-| Input / target output | 65,536 / 512 tokens |
+| Target input / output | 65,536 / 512 tokens |
 
 Tensor parallelism (TP) partitions tensor operations and expert parallelism (EP) distributes experts across each worker’s four GPUs. Prefill uses interleaved context parallelism (CP) to split the prompt. Decode uses four attention data-parallel (DP) replicas.
 
-The hit-rate labels describe the workload settings. We measure actual reuse by dividing the number of reused Prefill tokens by the total input tokens.
+The table gives target hit rates, prefix lengths and suffix lengths. We calculate the actual hit rate by dividing the number of reused Prefill tokens by the measured input token count for each run.
 
 <div style="overflow-x: auto;">
 <div style="min-width: 710px; font-size: 15px; font-variant-numeric: tabular-nums;">
@@ -134,7 +134,7 @@ The PR includes before-and-after timelines for tail graph replay. The timings be
 
 **Server setup.** On Prefill, replace the disabled backend with `--cuda-graph-backend-prefill breakable --enable-decoder-tail-cuda-graph`. Set `--cuda-graph-max-bs-prefill 16384 --cuda-graph-prefill-max-context 1024000`. Keep Humming on both workers. For the rerun, set `--random-seed 42 --speculative-num-draft-tokens 6` on both workers and `--max-total-tokens` to `13147136` on Prefill and `9927680` on Decode.
 
-**Baseline.** Section 1 used the same checkpoint with bounded replay and Prefill graph capture disabled. Both workers automatically resolved the [DSpark verification window](https://github.com/sgl-project/sglang/blob/fba287ba3613bb3d0d997b1c655bcaddd6f1e2d6/python/sglang/srt/arg_groups/speculative_hook.py#L986-L1010) to six tokens (γ = 5). Setting `--speculative-num-draft-tokens 6` explicitly kept that window unchanged. The baseline chose the seed and KV capacities automatically (14,363,392 tokens on Prefill and 11,144,192 on Decode). The rerun fixed `--random-seed` and `--max-total-tokens` and enabled metrics and request timing. The table compares the two deployments as a whole.
+**Baseline.** Section 1 used the same checkpoint with bounded replay enabled and Prefill graph capture disabled. Both workers automatically resolved the [DSpark verification window](https://github.com/sgl-project/sglang/blob/fba287ba3613bb3d0d997b1c655bcaddd6f1e2d6/python/sglang/srt/arg_groups/speculative_hook.py#L986-L1010) to six tokens (γ = 5). Setting `--speculative-num-draft-tokens 6` explicitly kept that window unchanged. The baseline chose the seed and KV capacities automatically (14,363,392 tokens on Prefill and 11,144,192 on Decode). The rerun fixed `--random-seed` and `--max-total-tokens` and enabled metrics and request timing. The reported reductions reflect all of these deployment changes. We cannot attribute the full improvement to tail graph capture alone.
 
 We deployed the tail graph configuration three times and ran all eight workloads on each deployment. The 24 runs covered 10,752 measured requests. All 96 direct cache flushes on the two workers succeeded.
 
@@ -175,19 +175,21 @@ At 0.93 and concurrency 32, generating the remaining tokens still took nearly th
 </div>
 </div>
 
-All 1,319 GSM8K requests completed successfully. One response reached the 4,096-token limit and remained in the denominator.
+All 1,319 GSM8K requests completed successfully. The reported accuracy includes one response truncated at the 4,096-token limit.
 
 ## 3. Accelerating the Decode Indexer with FP8 and Key Reuse
 
 ### 3.1 FP8 Indexer Scoring
 
-The Indexer ranks compressed history positions before sparse attention reads them. For each query head, our SM90 path uses scales from the existing query quantization step to produce an E4M3 query and its scale. The paged scorer can then use FP8 operands while DSpark keeps its packed FP4 key cache.
+The Indexer ranks compressed history positions before sparse attention reads them. On Prefill, [SGLang #50719](https://github.com/sgl-project/sglang/pull/50719) added DeepGEMM FP8 scoring on Hopper for layers that select the full top-k or publish candidate blocks. We also enabled FP8 scoring for layers that consume those blocks ([#49066](https://github.com/sgl-project/sglang/pull/49066)).
 
-The upstream work is split across three PRs. [#55269](https://github.com/sgl-project/sglang/pull/55269) contains only SM90 index-K kernels and tests. Draft [#58718](https://github.com/sgl-project/sglang/pull/58718) reuses expanded keys across layers during ordinary Decode and excludes PD and speculative decoding. Draft [#58719](https://github.com/sgl-project/sglang/pull/58719) groups eligible DSpark verification rows and scores long contexts in FP8 directly from the packed cache. It runs independently of the other two PRs.
+On Decode, our SM90 path uses the existing quantization scales to produce an E4M3 query and a scale for each head. The paged scorer can then use FP8 operands while DSpark keeps its packed FP4 key cache.
+
+The FP8 Decode work spans three open PRs. [#55269](https://github.com/sgl-project/sglang/pull/55269) contains the SM90 index-K kernels and tests. [#58718](https://github.com/sgl-project/sglang/pull/58718) builds on those kernels to reuse expanded keys across layers during ordinary Decode. It excludes PD and speculative decoding. The independent DSpark path in [#58719](https://github.com/sgl-project/sglang/pull/58719) groups eligible verification rows and scores long contexts in FP8 directly from the packed cache.
 
 ### 3.2 Key Reuse Across Verification Queries
 
-During DSpark verification, several rows from the same request score the same history. The grouped scorer loads a key tile once and computes independent scores for those rows. Candidate masks can give each query a different set of valid positions, so masked calls use the balanced scorer.
+During DSpark verification, several query rows from the same request score the same history. [SGLang #49068](https://github.com/sgl-project/sglang/pull/49068) lets those rows share a key tile unpacked into BF16. Our experimental branch combines that reuse with FP8 scoring while preserving each row’s causal limit. In the measured revision, masked calls use the [balanced scorer](https://github.com/sgl-project/sglang/pull/47387) because each row can have different candidate positions.
 
 ![Eligible DSpark verification rows share a key tile for FP8 scoring](/images/blog/deepseek-v41-flash-h200-1p1d/indexer.svg)
 
@@ -195,14 +197,20 @@ During DSpark verification, several rows from the same request score the same hi
 
 **Independent GPU profile.** We profiled an earlier version of our experiment branch against its baseline on four H200s (TP4/EP4) with 64K input tokens, 2K output tokens, a warmed shared prefix (94.92% hit rate) and seed 11. Both configurations used SM90 FP8 Prefill and greedy DSpark decoding with block size 5 and EOS ignored. We captured three verification steps while all 64 concurrent requests were decoding. The table sums paged scoring events per rank per step, excluding query preparation and other kernels. Enabling FP8 and grouping together reduced that time by **19.55%**.
 
+<div style="overflow-x: auto;">
+<div style="min-width: 570px; font-size: 15px; font-variant-numeric: tabular-nums;">
+
 | Scoring path | Balanced (ms) | Grouped (ms) | Total (ms) |
 |---|---:|---:|---:|
 | BF16, grouping off | 19.957 | 0.000 | 19.957 |
 | FP8, grouping on | 12.844 | 3.211 | 16.055 |
 
-**Server setup.** Keep the tail graph enabled. Set `SGLANG_OPT_DSV41_SM90_DEEPGEMM_PREFILL=1` on Prefill. On Decode, set `SGLANG_OPT_DSV41_SM90_FP8_INDEX_DECODE=1` for FP8 scoring and `SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE=1` for same-request key reuse. The [FP8 scoring switch](https://github.com/JIANGBOFENG/sglang/blob/4a2515a1bfa8e4bb54f77dfb16a3fdbabf174aae/python/sglang/srt/environ.py#L2370) is specific to the experiment and its reproduction branch. There is no equivalent switch on SGLang `main` or in the three PRs above.
+</div>
+</div>
 
-**Baseline.** We compared the FP8 Indexer configuration with the Section 2 tail graph rerun. The new deployment also enabled the SM90 DeepGEMM Prefill path, so the serving results include changes on both workers.
+**Server setup.** Keep the tail graph enabled. Set `SGLANG_OPT_DSV41_SM90_DEEPGEMM_PREFILL=1` on Prefill. On Decode, set `SGLANG_OPT_DSV41_SM90_FP8_INDEX_DECODE=1` for FP8 scoring and `SGLANG_OPT_DSV41_VERIFY_INDEXER_BF16_K_REUSE=1` for same-request key reuse. The [FP8 scoring switch](https://github.com/JIANGBOFENG/sglang/blob/4a2515a1bfa8e4bb54f77dfb16a3fdbabf174aae/python/sglang/srt/environ.py#L2370) is specific to the experiment and its reproduction branch. SGLang `main` has no equivalent switch. Following [upstream review](https://github.com/sgl-project/sglang/pull/55269#issuecomment-7479240557), [#58719](https://github.com/sgl-project/sglang/pull/58719) selects FP8 automatically for eligible SM90 verification groups based on shape and context length.
+
+**Baseline.** We compared this configuration with the Section 2 tail graph rerun. The results combine the effects of Prefill candidate scoring, Decode FP8 scoring and verification key reuse.
 
 At 0.93, we measured the two configurations in separate batches on the same host, with identical server seeds, KV cache capacities and cache flushes before and after warm-up. At 0.50 and 0.70, the tail graph runs cleared the warm-up cache and the Indexer runs retained it.
 
@@ -243,13 +251,17 @@ At 0.93, TPOT fell at all four concurrency levels. At concurrency 32, it dropped
 </div>
 </div>
 
-**Limits of the FP8 results.** An [earlier DSpark patch](https://github.com/sgl-project/sglang/pull/58719) also changed masked scoring. Across four restart pairs on four H200s, mean steady Decode throughput fell 10.73% at 4K input and concurrency 1 but rose 11.75% at 64K and concurrency 64. The 4K runs had only one request per seed and varied widely. In a [separate ordinary Decode test](https://github.com/sgl-project/sglang/pull/58718) on 61 LongBench v2 prompts, accuracy averaged 3.28 percentage points below baseline over three restarts. The cause remains unresolved. Those runs used different configurations, so the short-context performance and long-document accuracy of this 1P1D setup remain open questions.
+**Limits of the FP8 results.** An [earlier DSpark patch](https://github.com/sgl-project/sglang/pull/58719) also changed masked scoring. Across four restart pairs on four H200s, mean steady Decode throughput fell 10.73% at 4K input and concurrency 1 but rose 11.75% at 64K and concurrency 64. The 4K runs had only one request per seed and varied widely.
+
+In [ordinary Decode tests](https://github.com/sgl-project/sglang/pull/58718) on 61 LongBench v2 prompts, an earlier build averaged 3.28 percentage points below baseline over three restarts. In a later two-run comparison on the same prompts, the baseline and the revised FP8 path both averaged 50.82%. The earlier gap remains unexplained. Neither comparison measures long-document accuracy in this 1P1D deployment.
 
 ## 4. Fusing Expert Computation and Communication with MegaMoE
 
 Tokens assigned to remote experts must reach the owning ranks, pass through the expert projections and return for a weighted combination. Materializing and copying intermediate tensors between these stages adds work to both Prefill and Decode.
 
-The routed experts use MXFP4 weights. To run them through MegaMoE on Hopper, our SGLang build repacks the checkpoint weights into DeepGEMM's SM90 layout at load time. During inference it quantizes activations to FP8 in the symmetric communication buffer and invokes the fused MoE kernel. The kernel combines token dispatch, expert computation and the return of expert outputs. Writing quantized inputs directly into the communication buffer avoids a separate staging copy. [SGLang PR #54934](https://github.com/sgl-project/sglang/pull/54934) · [DeepGEMM PR #176](https://github.com/sgl-project/DeepGEMM/pull/176)
+The routed experts use MXFP4 weights. To run them through MegaMoE on Hopper, our SGLang build repacks the checkpoint weights into DeepGEMM's SM90 layout at load time. During inference it quantizes activations to FP8 in the symmetric communication buffer and invokes the fused MoE kernel. The kernel combines token dispatch, expert computation and the return of expert outputs. Writing quantized inputs directly into the communication buffer avoids a separate staging copy.
+
+[SGLang #54934](https://github.com/sgl-project/sglang/pull/54934) uses the SM90 kernel from [deepseek-ai/DeepGEMM #473](https://github.com/deepseek-ai/DeepGEMM/pull/473), ported to the SGLang fork in [sgl-project/DeepGEMM #176](https://github.com/sgl-project/DeepGEMM/pull/176).
 
 ![SM90 MegaMoE weight layout and activation dispatch](/images/blog/deepseek-v41-flash-h200-1p1d/megamoe.svg)
 
@@ -304,14 +316,20 @@ The SM90 kernel computes the updated residual streams, the next mixing coefficie
 
 **Single-H200 operator benchmark.** DeepGEMM measured one mHC boundary using synthetic activations and the layer-0 feed-forward mHC and RMSNorm weights. Hidden size was 5,120, with four residual streams and 20 Sinkhorn iterations. Each entry is the median of four process medians. [DeepGEMM #172](https://github.com/sgl-project/DeepGEMM/pull/172)
 
+<div style="overflow-x: auto;">
+<div style="min-width: 630px; font-size: 15px; font-variant-numeric: tabular-nums;">
+
 | Tokens per rank | SGLang boundary (µs) | MegaMHC boundary (µs) | Speedup |
 |---:|---:|---:|---:|
 | 32 | 17.298 | 12.079 | 1.432× |
 | 4,096 | 207.206 | 148.262 | 1.398× |
 
-**Server setup.** The [Section 5](https://github.com/JIANGBOFENG/sglang/blob/f715fa169a8f4bae45a3a406ef978ce0dc4b6a2d/python/sglang/srt/environ.py#L2338-L2339) and [Section 6](https://github.com/JIANGBOFENG/sglang/blob/632ee70201435752cd83f5a81eea2e7db3fd13e6/python/sglang/srt/environ.py#L2338-L2339) revisions use separate switches. Set `SGLANG_OPT_DSV41_MEGA_MHC_SM90_PREFILL=1` on Prefill and `SGLANG_OPT_DSV41_MEGA_MHC_SM90_DECODE=1` on Decode. For Section 5, set `SGLANG_OPT_DEEPGEMM_MEGA_GATE=0` on both workers.
+</div>
+</div>
 
-[SGLang PR #55218](https://github.com/sgl-project/sglang/pull/55218) has since combined the two MegaMHC switches. On that PR, set `SGLANG_OPT_DSV41_MEGA_MHC_SM90=1` on both workers. This single switch defaults to off and covers CP Prefill, Decode and DSpark verification on SM90.
+**Server setup.** These commands require the [pinned SGLang and DeepGEMM builds](#software-revisions-and-pull-requests). Stock SGLang does not support these experimental switches. The [Section 5](https://github.com/JIANGBOFENG/sglang/blob/f715fa169a8f4bae45a3a406ef978ce0dc4b6a2d/python/sglang/srt/environ.py#L2338-L2339) and [Section 6](https://github.com/JIANGBOFENG/sglang/blob/632ee70201435752cd83f5a81eea2e7db3fd13e6/python/sglang/srt/environ.py#L2338-L2339) revisions use separate switches. Set `SGLANG_OPT_DSV41_MEGA_MHC_SM90_PREFILL=1` on Prefill and `SGLANG_OPT_DSV41_MEGA_MHC_SM90_DECODE=1` on Decode. For Section 5, set `SGLANG_OPT_DEEPGEMM_MEGA_GATE=0` on both workers.
+
+[SGLang PR #55218](https://github.com/sgl-project/sglang/pull/55218) has since combined the two MegaMHC switches. On that PR, set `SGLANG_OPT_DSV41_MEGA_MHC_SM90=1` on both workers. This single switch defaults to off and covers CP Prefill, Decode and DSpark verification on SM90. [Upstream review](https://github.com/sgl-project/sglang/pull/55218#issuecomment-7650563020) also proposed enabling MegaMHC automatically on supported GPUs.
 
 **Baseline.** Section 4 has MegaMoE enabled on both workers. For this step we added the SM90 MegaMHC port and kept MegaGate off. [DeepGEMM kernel PR #172](https://github.com/sgl-project/DeepGEMM/pull/172)
 
@@ -475,27 +493,27 @@ When routing concentrates tokens on one rank, the other ranks can finish early a
 **Performance results**
 
 <div style="overflow-x: auto;">
-<div style="min-width: 1060px; font-size: 15px; font-variant-numeric: tabular-nums;">
+<div style="min-width: 1190px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Prefill backend | Target hit rate | Concurrency | Before TTFT (ms) | TTFT (ms) | Before TPOT (ms/token) | TPOT (ms/token) | Before E2E (ms) | E2E (ms) | E2E reduction |
+| Prefill case | Target hit rate | Concurrency | Before TTFT (ms) | TTFT (ms) | Before TPOT (ms/token) | TPOT (ms/token) | Before E2E (ms) | E2E (ms) | E2E reduction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| EP4/TP4 | 0.70 | 8 | 2085 | 2018 | 2.27 | 2.26 | 3243 | 3171 | +2.22% |
-| EP4/TP4 | 0.70 | 16 | 5300 | 5180 | 2.30 | 2.25 | 6474 | 6330 | +2.22% |
-| EP4/TP4 | 0.93 | 8 | 855 | 867 | 2.92 | 2.92 | 2348 | 2361 | -0.55% |
-| EP4/TP4 | 0.93 | 16 | 1125 | 1125 | 3.48 | 3.52 | 2898 | 2926 | -0.97% |
-| EP4/TP4 | 0.93 | 24 | 1312 | 1297 | 3.63 | 3.61 | 3169 | 3140 | +0.92% |
-| EP4/TP4 | 0.93 | 32 | 1517 | 1492 | 3.90 | 3.89 | 3508 | 3480 | +0.80% |
-| DeepEP | 0.70 | 8 | 2299 | 2085 | 2.20 | 2.26 | 3424 | 3237 | +5.46% |
-| DeepEP | 0.70 | 16 | 5706 | 5322 | 2.14 | 2.24 | 6798 | 6467 | +4.87% |
-| DeepEP | 0.93 | 8 | 854 | 856 | 2.91 | 2.92 | 2343 | 2346 | -0.13% |
-| DeepEP | 0.93 | 16 | 1124 | 1089 | 3.52 | 3.56 | 2925 | 2907 | +0.62% |
-| DeepEP | 0.93 | 24 | 1353 | 1306 | 3.61 | 3.62 | 3199 | 3158 | +1.28% |
-| DeepEP | 0.93 | 32 | 1609 | 1507 | 3.89 | 3.93 | 3595 | 3513 | +2.28% |
+| EP4/TP4 (a2a=none) | 0.70 | 8 | 2085 | 2018 | 2.27 | 2.26 | 3243 | 3171 | +2.22% |
+| EP4/TP4 (a2a=none) | 0.70 | 16 | 5300 | 5180 | 2.30 | 2.25 | 6474 | 6330 | +2.22% |
+| EP4/TP4 (a2a=none) | 0.93 | 8 | 855 | 867 | 2.92 | 2.92 | 2348 | 2361 | -0.55% |
+| EP4/TP4 (a2a=none) | 0.93 | 16 | 1125 | 1125 | 3.48 | 3.52 | 2898 | 2926 | -0.97% |
+| EP4/TP4 (a2a=none) | 0.93 | 24 | 1312 | 1297 | 3.63 | 3.61 | 3169 | 3140 | +0.92% |
+| EP4/TP4 (a2a=none) | 0.93 | 32 | 1517 | 1492 | 3.90 | 3.89 | 3508 | 3480 | +0.80% |
+| EP4/TP4 (a2a=deepep) | 0.70 | 8 | 2299 | 2085 | 2.20 | 2.26 | 3424 | 3237 | +5.46% |
+| EP4/TP4 (a2a=deepep) | 0.70 | 16 | 5706 | 5322 | 2.14 | 2.24 | 6798 | 6467 | +4.87% |
+| EP4/TP4 (a2a=deepep) | 0.93 | 8 | 854 | 856 | 2.91 | 2.92 | 2343 | 2346 | -0.13% |
+| EP4/TP4 (a2a=deepep) | 0.93 | 16 | 1124 | 1089 | 3.52 | 3.56 | 2925 | 2907 | +0.62% |
+| EP4/TP4 (a2a=deepep) | 0.93 | 24 | 1353 | 1306 | 3.61 | 3.62 | 3199 | 3158 | +1.28% |
+| EP4/TP4 (a2a=deepep) | 0.93 | 32 | 1609 | 1507 | 3.89 | 3.93 | 3595 | 3513 | +2.28% |
 
 </div>
 </div>
 
-Enabling EPLB reduced E2E in **9 of 12 configurations**, including all four cases at the 0.70 target hit rate. The largest TTFT reduction was **9.3%** with DeepEP at concurrency 8 and a target hit rate of 0.70. At the same concurrency with a target hit rate of 0.93, TTFT rose by 12 ms on EP4/TP4 and 2 ms on DeepEP. [Original timing table](https://github.com/user-attachments/assets/efc966d0-421e-4956-ad06-a44a625f1f5c)
+Enabling EPLB reduced E2E in **9 of 12 configurations**, including all four cases at the 0.70 target hit rate. The largest TTFT reduction was **9.3%** with DeepEP at concurrency 8 and a target hit rate of 0.70. At the same concurrency with a target hit rate of 0.93, TTFT rose by 12 ms with `a2a=none` and 2 ms with `a2a=deepep`. See the [timing table under Speed Tests and Profiling in #50710](https://github.com/sgl-project/sglang/pull/50710#issue-6415442155).
 
 **Accuracy results**
 
@@ -509,7 +527,7 @@ Enabling EPLB reduced E2E in **9 of 12 configurations**, including all four case
 </div>
 </div>
 
-The PR used a 2,048-token output cap for GSM8K. The 1017 evaluations in Sections 1–6 allowed 4,096 tokens. [PR accuracy result](https://github.com/user-attachments/assets/ae91c9ca-3d4d-40a6-a431-c9b1e5c52dc6)
+The [GSM8K result in SGLang #50710](https://github.com/sgl-project/sglang/pull/50710#issue-6415442155) used a 2,048-token output cap, compared with 4,096 tokens in Sections 1–6. The published result does not specify whether EPLB was enabled.
 
 ## Performance Summary
 
@@ -623,14 +641,14 @@ For each matched comparison, E2E reduction equals `100 × (1 − treatment mean 
 At each concurrency level in the 0.93 workload, we checked three runs each for Sections 2–5, 6A and 6B. All 18 runs had the same sequence of input lengths and the same number of newly computed tokens.
 
 <div style="overflow-x: auto;">
-<div style="min-width: 610px; font-size: 15px; font-variant-numeric: tabular-nums;">
+<div style="min-width: 850px; font-size: 15px; font-variant-numeric: tabular-nums;">
 
-| Concurrency | Runs checked | New tokens per run | Actual hit rate |
-| --- | --- | --- | --- |
-| 8 | 18 | 2,297,533 | 93.308% |
-| 16 | 18 | 2,246,505 | 93.447% |
-| 24 | 18 | 2,274,134 | 93.372% |
-| 32 | 18 | 2,298,688 | 93.305% |
+| Concurrency | Runs checked | Input tokens per run | Newly computed Prefill tokens per run | Actual hit rate |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 18 | 34,333,885 | 2,297,533 | 93.308% |
+| 16 | 18 | 34,282,857 | 2,246,505 | 93.447% |
+| 24 | 18 | 34,310,486 | 2,274,134 | 93.372% |
+| 32 | 18 | 34,335,040 | 2,298,688 | 93.305% |
 
 </div>
 </div>
@@ -642,12 +660,12 @@ For Sections 1–6, use the linked **Public checkout** hashes from our [reproduc
 <div style="overflow-x: auto;">
 <div style="min-width: 930px; font-size: 15px;">
 
-| Section | Public checkout | References | Upstream status (Dec 16, 2026) |
+| Section | Public checkout | References | Upstream status (Dec 18, 2026) |
 |---|---|---|---|
 | 1 · Baseline | [`fba287ba36`](https://github.com/JIANGBOFENG/sglang/commit/fba287ba3613bb3d0d997b1c655bcaddd6f1e2d6) | [Part I](https://www.lmsys.org/blog/2026-11-05-deepseek-v41-h200-pd-optimization/) | Base revision |
 | 2 · Tail graph | [`1266091adb`](https://github.com/JIANGBOFENG/sglang/commit/1266091adbcd7ac0e042f44ce19d577f4c33a9e4) | [SGLang #51749](https://github.com/sgl-project/sglang/pull/51749) | SGLang open |
-| 3 · FP8 Indexer | [`4a2515a1bf`](https://github.com/JIANGBOFENG/sglang/commit/4a2515a1bfa8e4bb54f77dfb16a3fdbabf174aae) | [SGLang #55269](https://github.com/sgl-project/sglang/pull/55269) · [#58718](https://github.com/sgl-project/sglang/pull/58718) · [#58719](https://github.com/sgl-project/sglang/pull/58719) | Kernels open, both runtime PRs in draft |
-| 4 · MegaMoE | [`11a5dc8b5c`](https://github.com/JIANGBOFENG/sglang/commit/11a5dc8b5cb3ca5d7bdab354fbfbe8463f511957) | [SGLang #54934](https://github.com/sgl-project/sglang/pull/54934) · [DeepGEMM #176](https://github.com/sgl-project/DeepGEMM/pull/176) | SGLang open, DeepGEMM merged |
+| 3 · FP8 Indexer | [`4a2515a1bf`](https://github.com/JIANGBOFENG/sglang/commit/4a2515a1bfa8e4bb54f77dfb16a3fdbabf174aae) | [SGLang #50719](https://github.com/sgl-project/sglang/pull/50719) · [#49066](https://github.com/sgl-project/sglang/pull/49066) · [#49068](https://github.com/sgl-project/sglang/pull/49068)<br>[#55269](https://github.com/sgl-project/sglang/pull/55269) · [#58718](https://github.com/sgl-project/sglang/pull/58718) · [#58719](https://github.com/sgl-project/sglang/pull/58719) | Prefill and BF16 key reuse merged<br>All three FP8 Decode PRs open |
+| 4 · MegaMoE | [`11a5dc8b5c`](https://github.com/JIANGBOFENG/sglang/commit/11a5dc8b5cb3ca5d7bdab354fbfbe8463f511957) | [SGLang #54934](https://github.com/sgl-project/sglang/pull/54934) · [deepseek-ai/DeepGEMM #473](https://github.com/deepseek-ai/DeepGEMM/pull/473) · [sgl-project/DeepGEMM #176](https://github.com/sgl-project/DeepGEMM/pull/176) | SGLang and #473 open, #176 merged |
 | 5 · MegaMHC | [`f715fa169a`](https://github.com/JIANGBOFENG/sglang/commit/f715fa169a8f4bae45a3a406ef978ce0dc4b6a2d) | [SGLang #55218](https://github.com/sgl-project/sglang/pull/55218) · [DeepGEMM #172](https://github.com/sgl-project/DeepGEMM/pull/172) · [#205](https://github.com/sgl-project/DeepGEMM/pull/205) | SGLang open, #172 merged, #205 open |
 | 6 · MegaGate | [`632ee70201`](https://github.com/JIANGBOFENG/sglang/commit/632ee70201435752cd83f5a81eea2e7db3fd13e6) | [DeepGEMM #201](https://github.com/sgl-project/DeepGEMM/pull/201) · [#205](https://github.com/sgl-project/DeepGEMM/pull/205) | Both DeepGEMM PRs open |
 | 7 · HiCache Linker | [`6ce1161550`](https://github.com/JIANGBOFENG/sglang/commit/6ce1161550536d6cd3d21bbf2ff8d11ea0eeefd0) | [SGLang #58039](https://github.com/sgl-project/sglang/pull/58039) · [SGLang #47919](https://github.com/sgl-project/sglang/pull/47919) · [SGLang #57007](https://github.com/sgl-project/sglang/pull/57007) · [Fork #1](https://github.com/JIANGBOFENG/sglang/pull/1) | Three SGLang PRs open, port merged in our fork only |
@@ -664,7 +682,9 @@ For Section 5, check out [`1d310dcb9f`](https://github.com/JIANGBOFENG/DeepGEMM/
 
 ## Reproduction
 
-The commands below cover Sections 1–6. Use the 1017 checkpoint on one eight-H200 host. Follow the [environment setup guide](https://github.com/JIANGBOFENG/sglang/blob/abe03ca40c227d0c972d819b9fd82be562113e86/REPRODUCE.md#install-the-section-6-environment) to install SGLang and its dependencies. For Sections 5 and 6, follow the [checkout and wheel build instructions in DeepGEMM #205](https://github.com/sgl-project/DeepGEMM/pull/205) before launching either worker.
+The commands below cover Sections 1–6. Use the 1017 checkpoint on one eight-H200 host. The [environment setup guide](https://github.com/JIANGBOFENG/sglang/blob/codex/dsv41-flash-h200-1p1d-repro/REPRODUCE.md#install-the-section-6-environment) uses Section 6 as its example. Before installing SGLang, check out the [public revision](#software-revisions-and-pull-requests) for the section you want to reproduce.
+
+Sections 2–4 used the same archived DeepGEMM wheel. For Section 5, build DeepGEMM at `1d310dcb9f`. For both 6A and 6B, use `857cb9921b`. Follow the [build instructions in DeepGEMM #205](https://github.com/sgl-project/DeepGEMM/pull/205) and install the same wheel on both workers.
 
 In each terminal, set `MODEL` to the checkpoint directory and supply the same `SGLANG_ADMIN_API_KEY` through the environment. The commands use `bond0` for Gloo and NCCL. Set `RUN_DIR` to a fresh, existing output directory for each run and `GSM8K_PATH` to the 1,319-question test set.
 
