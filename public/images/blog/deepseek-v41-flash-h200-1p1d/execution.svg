@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="648" viewBox="0 0 1200 648" role="img" aria-labelledby="title desc">
+  <title id="title">Where the seven optimizations apply in DeepSeek-V4.1-Flash</title>
+  <desc id="desc">Prefill and Decode both execute transformer blocks. Inside a routed block, the Indexer selects attention positions, mHC mixes the residual streams, and the gate routes tokens to experts. EPLB updates expert placement between ranks.</desc>
+  <defs>
+    <marker id="arrow" orient="auto" refX="9" refY="5" markerWidth="7" markerHeight="7" viewBox="0 0 10 10">
+      <path d="M0 0 L10 5 L0 10Z" fill="#526b84"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #19344e; font-size: 20px; }
+      .title { font-size: 23px; font-weight: 700; }
+      .label { font-size: 18px; font-weight: 700; letter-spacing: 1.5px; text-anchor: start; fill: #405c76; }
+      .note { font-size: 18px; fill: #405c76; }
+      .box { stroke-width: 2; }
+      .blue { fill: #e6f0ff; stroke: #7ca3e1; }
+      .teal { fill: #dcf6f1; stroke: #5db6a7; }
+      .white { fill: white; stroke: #bfcedd; }
+      .flow { fill: none; stroke: #526b84; stroke-width: 2.5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1200" height="648" rx="20" fill="#f5f8fc"/>
+  <text x="36" y="42" class="label">REQUEST LIFECYCLE</text>
+  <g class="box">
+    <rect class="blue" x="36" y="66" width="330" height="100" rx="14"/>
+    <rect class="white" x="435" y="66" width="330" height="100" rx="14"/>
+    <rect class="teal" x="834" y="66" width="330" height="100" rx="14"/>
+  </g>
+  <text x="201" y="105" class="title">Prefill</text>
+  <text x="201" y="138">§2  Bounded tail graph</text>
+  <text x="600" y="105" class="title">KV handoff</text>
+  <text x="600" y="138">§7  Mooncake prefetch</text>
+  <text x="999" y="105" class="title">Decode</text>
+  <text x="999" y="138">DSpark verification</text>
+  <path d="M366 116 H432" class="flow"/>
+  <path d="M765 116 H831" class="flow"/>
+  <path d="M36 202 H1164" stroke="#cad6e1" stroke-width="2"/>
+  <text x="36" y="242" class="label">INSIDE A ROUTED TRANSFORMER BLOCK</text>
+  <text x="1164" y="242" class="note" style="text-anchor:end">Shared by Prefill and Decode</text>
+  <g class="box">
+    <rect class="white" x="36" y="282" width="211" height="107" rx="13"/>
+    <rect class="blue" x="292" y="282" width="260" height="107" rx="13"/>
+    <rect class="teal" x="597" y="282" width="233" height="107" rx="13"/>
+    <rect class="white" x="875" y="282" width="289" height="107" rx="13"/>
+    <rect class="blue" x="875" y="474" width="289" height="107" rx="13"/>
+    <rect class="teal" x="526" y="474" width="304" height="107" rx="13"/>
+    <rect class="white" x="36" y="474" width="271" height="107" rx="13"/>
+  </g>
+  <text x="141" y="327" class="title">mHC pre-mix</text>
+  <text x="141" y="360" class="note">Attention input</text>
+  <text x="422" y="327" class="title">Attention</text>
+  <text x="422" y="360" class="note">§3  FP8 Indexer on Decode</text>
+  <text x="713" y="327" class="title">§5  MegaMHC</text>
+  <text x="713" y="360" class="note">Post-mix + pre-mix</text>
+  <text x="1019" y="327" class="title">Expert routing</text>
+  <text x="1019" y="360" class="note">§6  MegaGate on Decode</text>
+  <text x="1019" y="519" class="title">§4  MegaMoE</text>
+  <text x="1019" y="552" class="note">Dispatch, compute, combine</text>
+  <text x="678" y="519" class="title">§5  MegaMHC</text>
+  <text x="678" y="552" class="note">Update residual streams</text>
+  <text x="171" y="519" class="title">§8  EPLB</text>
+  <text x="171" y="552" class="note">Place experts across ranks</text>
+  <path class="flow" d="M247 335 H289"/>
+  <path class="flow" d="M552 335 H594"/>
+  <path class="flow" d="M830 335 H872"/>
+  <path class="flow" d="M1019 389 V471"/>
+  <path class="flow" d="M875 528 H833"/>
+  <path class="flow" d="M678 581 V615 H500"/>
+  <text x="421" y="621" class="note">Next block</text>
+  <path class="flow" stroke-dasharray="7 6" d="M171 474 V432 H935 V471"/>
+  <text x="544" y="423" class="note">Expert placement updates</text>
+</svg>

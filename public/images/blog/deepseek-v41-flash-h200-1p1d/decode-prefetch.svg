@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 538" width="1080" height="538" role="img" aria-labelledby="title desc">
+  <title id="title">Sequential and overlapping KV transfers with HiCache Linker</title>
+  <desc id="desc">Linker prepares GET 2 during GET 1 and checks GET 1 before submitting GET 2. In the basic path, Prefill sends the remaining KV after Decode confirms the restored prefix. In the AgentX replay, Decode publishes addresses early so the Mooncake pool and Prefill can write in parallel over separate network interfaces. Decode waits for both transfers.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#506984"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="538" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" font-size="21" fill="#163049">
+    <g text-anchor="start">
+      <text x="24" y="44" font-size="26" font-weight="600">Basic Linker path</text>
+      <text x="286" y="44">Prefill sends the suffix after Decode restores the prefix.</text>
+      <path d="M24 253 H1056" stroke="#bfcedd" stroke-width="2"/>
+      <text x="24" y="300" font-size="26" font-weight="600">AgentX replay</text>
+      <text x="286" y="300">Two network interfaces deliver the prefix and suffix in parallel.</text>
+    </g>
+
+    <!-- Linker overlaps setup with I/O, but checks each GET before issuing the next. -->
+    <g fill="#075f57">
+      <rect x="24" y="70" width="460" height="154" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+      <text x="254" y="105" font-size="22" font-weight="600">Mooncake pool → Decode</text>
+      <rect x="40" y="121" width="202" height="86" rx="9" fill="#ffffff"/>
+      <text x="141" y="155" font-weight="600">GET 1 in flight</text>
+      <text x="141" y="185" font-size="20">Prepare GET 2</text>
+      <rect x="284" y="121" width="184" height="86" rx="9" fill="#ffffff"/>
+      <text x="376" y="155" font-weight="600">Check GET 1</text>
+      <text x="376" y="185" font-size="20">Submit GET 2</text>
+    </g>
+    <g fill="#164992">
+      <rect x="526" y="70" width="242" height="154" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+      <text x="647" y="105" font-size="22" font-weight="600">Decode</text>
+      <text x="647" y="141">Confirm the prefix</text>
+      <text x="647" y="169">across ranks and</text>
+      <text x="647" y="197">report its length</text>
+    </g>
+    <g fill="#874d10">
+      <rect x="810" y="70" width="246" height="154" rx="12" fill="#fff2dd" stroke="#e5b269" stroke-width="2"/>
+      <text x="933" y="105" font-size="22" font-weight="600">Prefill → Decode</text>
+      <text x="933" y="155">Send the remaining</text>
+      <text x="933" y="183">KV blocks</text>
+    </g>
+
+    <!-- In the replay, the two writers use disjoint regions of the Decode allocation. -->
+    <g fill="#164992">
+      <rect x="24" y="350" width="270" height="136" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+      <text x="159" y="387" font-size="22" font-weight="600">Decode</text>
+      <text x="159" y="423">Reserve KV slots and</text>
+      <text x="159" y="451">publish addresses early</text>
+    </g>
+    <g fill="#075f57">
+      <rect x="354" y="324" width="372" height="84" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+      <text x="540" y="358" font-size="22" font-weight="600">Mooncake pool → Decode</text>
+      <text x="540" y="388">NIC 1 · Cached prefix</text>
+    </g>
+    <g fill="#874d10">
+      <rect x="354" y="428" width="372" height="84" rx="12" fill="#fff2dd" stroke="#e5b269" stroke-width="2"/>
+      <text x="540" y="462" font-size="22" font-weight="600">Prefill → Decode</text>
+      <text x="540" y="492">NIC 2 · KV suffix + SWA state</text>
+    </g>
+    <g fill="#164992">
+      <rect x="786" y="350" width="270" height="136" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+      <text x="921" y="387" font-size="22" font-weight="600">Decode</text>
+      <text x="921" y="423">Wait for both transfers</text>
+      <text x="921" y="451">before decoding</text>
+    </g>
+    <g fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)">
+      <path d="M245 164 H280"/>
+      <path d="M485 147 H522"/>
+      <path d="M769 147 H806"/>
+      <path d="M295 418 H321 V366 H350"/>
+      <path d="M295 418 H321 V470 H350"/>
+      <path d="M727 366 H755 V418 H782"/>
+      <path d="M727 470 H755 V418 H782"/>
+    </g>
+  </g>
+</svg>

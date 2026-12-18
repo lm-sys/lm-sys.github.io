@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 282" width="1080" height="282" role="img" aria-labelledby="title">
+  <title id="title">MegaGate prepares routing metadata and quantized inputs for dispatch</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#506984"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="282" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#163049">
+    <rect x="20" y="101" width="155" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="97.5" y="135" font-size="21" font-weight="600" fill="#19344e">Decode</text>
+    <text x="97.5" y="161" font-size="18" font-weight="400" fill="#19344e">Hidden states</text>
+    <rect x="209" y="101" width="192" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="305" y="135" font-size="21" font-weight="600" fill="#164992">MegaGate</text>
+    <text x="305" y="161" font-size="18" font-weight="400" fill="#164992">Projection + top-k</text>
+    <rect x="461" y="24" width="226" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="574" y="58" font-size="21" font-weight="600" fill="#075f57">Expert IDs</text>
+    <text x="574" y="84" font-size="18" font-weight="400" fill="#075f57">Routing weights</text>
+    <rect x="461" y="178" width="226" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="574" y="212" font-size="21" font-weight="600" fill="#075f57">FP8 activations</text>
+    <text x="574" y="238" font-size="18" font-weight="400" fill="#075f57">Scale factors</text>
+    <rect x="750" y="101" width="159" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="829.5" y="135" font-size="21" font-weight="600" fill="#164992">MegaMoE</text>
+    <text x="829.5" y="161" font-size="18" font-weight="400" fill="#164992">Dispatch buffer</text>
+    <rect x="944" y="101" width="115" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="1001.5" y="135" font-size="21" font-weight="600" fill="#19344e">Routed</text>
+    <text x="1001.5" y="161" font-size="18" font-weight="400" fill="#19344e">experts</text>
+    <path d="M175 141 L207 141" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M305 101 V64 H459" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M305 181 V218 H459" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="378" y="243" font-size="17" font-weight="600" fill="#163049">If supported</text>
+    <path d="M687 64 H830 V99" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M687 218 H830 V183" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M909 141 L942 141" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+  </g>
+</svg>

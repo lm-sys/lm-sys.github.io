@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 230" width="1080" height="230" role="img" aria-labelledby="title">
+  <title id="title">EPLB transfers E8M0 scales as bytes between ranks</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#506984"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="230" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#163049">
+    <rect x="24" y="87" width="182" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="115" y="121" font-size="21" font-weight="600" fill="#164992">Source rank</text>
+    <text x="115" y="147" font-size="18" font-weight="400" fill="#164992">E8M0 scales</text>
+    <rect x="270" y="87" width="190" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="365" y="121" font-size="21" font-weight="600" fill="#075f57">Send buffer</text>
+    <text x="365" y="147" font-size="18" font-weight="400" fill="#075f57">uint8 view</text>
+    <rect x="620" y="87" width="190" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="715" y="121" font-size="21" font-weight="600" fill="#075f57">Receive buffer</text>
+    <text x="715" y="147" font-size="18" font-weight="400" fill="#075f57">uint8 view</text>
+    <rect x="874" y="87" width="182" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="965" y="121" font-size="21" font-weight="600" fill="#164992">Destination</text>
+    <text x="965" y="147" font-size="18" font-weight="400" fill="#164992">E8M0 scales</text>
+    <path d="M206 127 L268 127" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M460 127 L618 127" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M810 127 L872 127" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="540" y="107" font-size="19" font-weight="600" fill="#163049">NCCL P2P</text>
+    <text x="242" y="57" font-size="19" font-weight="600" fill="#365675">Shared storage</text>
+    <text x="837" y="57" font-size="19" font-weight="600" fill="#365675">Shared storage</text>
+    <text x="540" y="202" font-size="19" font-weight="600" fill="#075f57">Encoded scale bytes are preserved</text>
+  </g>
+</svg>
