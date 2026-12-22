@@ -856,3 +856,9 @@ To compare transfer policies in the public port, keep the Prefill, radix cache a
 For a comparable run, choose a public full-context WEKA dataset and replay it with AgentX at concurrency 96. Keep the requests and send times fixed across configurations. Collect TTFT and TPOT over minutes 10–60 and compare the coordinated run with the engine-only run.
 
 Matching our 12,000-request window exactly requires the same dataset revision, request selection and send schedule. The [public port](https://github.com/JIANGBOFENG/sglang/pull/1) provides the implementation and CPU checks.
+
+## Acknowledgments
+
+Special thanks to [BBuf](https://github.com/BBuf) and [pachi-33](https://github.com/pachi-33) for supporting this work. We also thank the [SGLang](https://github.com/sgl-project/sglang) community for the disaggregated serving framework, the [DeepGEMM](https://github.com/deepseek-ai/DeepGEMM) contributors for their work on Hopper kernels, and the [Mooncake](https://github.com/kvcache-ai/Mooncake) team for the KV transfer engine.
+
+Contact: [Bofeng Jiang](https://github.com/JIANGBOFENG) — [1506692951@qq.com](mailto:1506692951@qq.com).
