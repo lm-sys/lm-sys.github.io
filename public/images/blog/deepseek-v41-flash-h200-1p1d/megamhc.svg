@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 295" width="1080" height="295" role="img" aria-labelledby="title">
+  <title id="title">MegaMHC fuses post-mixing and pre-mixing at a sublayer boundary</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#506984"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="295" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#163049">
+    <rect x="326" y="30" width="430" height="235" rx="18" fill="#e1f4f1" stroke="#56a99e" stroke-width="2" stroke-dasharray="7 6"/>
+    <text x="541" y="69" font-size="21" font-weight="600" fill="#075f57">Fused mHC boundary</text>
+    <rect x="20" y="38" width="242" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="141" y="85" font-size="21" font-weight="600" fill="#164992">Residual streams</text>
+    <rect x="20" y="176" width="242" height="80" rx="12" fill="#e6f0ff" stroke="#7ca3e1" stroke-width="2"/>
+    <text x="141" y="223" font-size="21" font-weight="600" fill="#164992">Attention output</text>
+    <rect x="352" y="111" width="157" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="430.5" y="158" font-size="21" font-weight="600" fill="#075f57">Post-mix</text>
+    <rect x="567" y="111" width="159" height="80" rx="12" fill="#dcf6f1" stroke="#5db6a7" stroke-width="2"/>
+    <text x="646.5" y="158" font-size="21" font-weight="600" fill="#075f57">Pre-mix</text>
+    <rect x="813" y="38" width="244" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="935" y="85" font-size="21" font-weight="600" fill="#19344e">Updated residuals</text>
+    <rect x="813" y="176" width="244" height="80" rx="12" fill="#ffffff" stroke="#bfcedd" stroke-width="2"/>
+    <text x="935" y="223" font-size="21" font-weight="600" fill="#19344e">Feed-forward input</text>
+    <path d="M262 78 H296 V132 H350" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M262 216 H296 V171 H350" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M509 151 L565 151" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M431 111 V90 H811" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M726 151 H784 V216 H811" fill="none" stroke="#506984" stroke-width="2.5" marker-end="url(#arrow)"/>
+  </g>
+</svg>

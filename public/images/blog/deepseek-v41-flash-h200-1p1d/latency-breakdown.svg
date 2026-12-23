@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 550" width="1080" height="550" role="img" aria-labelledby="title desc">
+  <title id="title">Mean request latency across six single-host configurations</title>
+  <desc id="desc">With a 61,440-token shared prefix and 32 concurrent requests, time to first token fell from 1,392.72 to 894.99 ms. Time after the first token fell from 2,489.86 to 2,081.03 ms. The last configuration includes both an updated DSpark implementation and Decode MegaGate.</desc>
+  <rect width="1080" height="550" rx="18" fill="#f6f9fc"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#163049" text-anchor="middle" style="font-variant-numeric: tabular-nums">
+    <text x="28" y="44" text-anchor="start" font-size="26" font-weight="600">Mean latency per request</text>
+    <text x="1052" y="44" text-anchor="end">61,440-token shared prefix · 32 concurrent requests</text>
+    <path d="M28 64H1052" stroke="#bfcedd" stroke-width="1.5"/>
+    <g font-weight="600" font-size="20">
+      <text x="198" y="101" text-anchor="end">Configuration</text>
+      <rect x="218" y="84" width="18" height="18" rx="3" fill="#255ba2"/>
+      <text x="246" y="101" text-anchor="start">Time to first token (ms)</text>
+      <rect x="510" y="84" width="18" height="18" rx="3" fill="#a0e2d9"/>
+      <text x="538" y="101" text-anchor="start">Remaining generation time (ms)</text>
+      <text x="1052" y="101" text-anchor="end">E2E (ms)</text>
+    </g>
+    <!-- Both segments use a common zero and 180 pixels per second. -->
+    <path d="M218 116V501 M398 116V501 M578 116V501 M758 116V501 M938 116V501" stroke="#c4d3e1" stroke-width="1.5"/>
+    <g transform="translate(0 148)">
+      <text x="198" y="7" text-anchor="end">Baseline</text>
+      <rect x="218" y="-22" width="250.69" height="44" fill="#255ba2"/>
+      <rect x="468.69" y="-22" width="448.17" height="44" fill="#a0e2d9"/>
+      <text x="343.35" y="7" fill="#ffffff">1,392.72</text>
+      <text x="692.77" y="7" fill="#084e48">2,489.86</text>
+      <text x="1052" y="7" text-anchor="end" font-weight="600">3,882.58</text>
+    </g>
+    <g transform="translate(0 212)">
+      <text x="198" y="7" text-anchor="end">+ Tail graph</text>
+      <rect x="218" y="-22" width="162.82" height="44" fill="#255ba2"/>
+      <rect x="380.82" y="-22" width="473.33" height="44" fill="#a0e2d9"/>
+      <text x="299.41" y="7" fill="#ffffff">904.55</text>
+      <text x="617.49" y="7" fill="#084e48">2,629.63</text>
+      <text x="1052" y="7" text-anchor="end" font-weight="600">3,534.18</text>
+    </g>
+    <g transform="translate(0 276)">
+      <text x="198" y="7" text-anchor="end">+ FP8 Indexer</text>
+      <rect x="218" y="-22" width="161.33" height="44" fill="#255ba2"/>
+      <rect x="379.33" y="-22" width="462.44" height="44" fill="#a0e2d9"/>
+      <text x="298.67" y="7" fill="#ffffff">896.26</text>
+      <text x="610.55" y="7" fill="#084e48">2,569.13</text>
+      <text x="1052" y="7" text-anchor="end" font-weight="600">3,465.39</text>
+    </g>
+    <g transform="translate(0 340)">
+      <text x="198" y="7" text-anchor="end">+ MegaMoE</text>
+      <rect x="218" y="-22" width="162.94" height="44" fill="#255ba2"/>
+      <rect x="380.94" y="-22" width="394.97" height="44" fill="#a0e2d9"/>
+      <text x="299.47" y="7" fill="#ffffff">905.23</text>
+      <text x="578.42" y="7" fill="#084e48">2,194.29</text>
+      <text x="1052" y="7" text-anchor="end" font-weight="600">3,099.52</text>
+    </g>
+    <g transform="translate(0 404)">
+      <text x="198" y="7" text-anchor="end">+ MegaMHC</text>
+      <rect x="218" y="-22" width="154.45" height="44" fill="#255ba2"/>
+      <rect x="372.45" y="-22" width="382.39" height="44" fill="#a0e2d9"/>
+      <text x="295.23" y="7" fill="#ffffff">858.06</text>
+      <text x="563.64" y="7" fill="#084e48">2,124.40</text>
+      <text x="1052" y="7" text-anchor="end" font-weight="600">2,982.46</text>
+    </g>
+    <g transform="translate(0 468)">
+      <text x="198" y="-5" text-anchor="end" font-weight="600">Updated DSpark</text>
+      <text x="198" y="19" text-anchor="end" font-weight="600">+ MegaGate (6B)</text>
+      <rect x="218" y="-22" width="161.1" height="44" fill="#255ba2"/>
+      <rect x="379.1" y="-22" width="374.58" height="44" fill="#a0e2d9"/>
+      <text x="298.55" y="7" fill="#ffffff">894.99</text>
+      <text x="566.39" y="7" fill="#084e48">2,081.03</text>
+      <text x="1052" y="7" text-anchor="end" font-weight="600">2,976.02</text>
+    </g>
+    <g font-size="19" fill="#465f78">
+      <text x="218" y="527">0</text>
+      <text x="398" y="527">1,000</text>
+      <text x="578" y="527">2,000</text>
+      <text x="758" y="527">3,000</text>
+      <text x="938" y="527">4,000</text>
+    </g>
+  </g>
+</svg>
