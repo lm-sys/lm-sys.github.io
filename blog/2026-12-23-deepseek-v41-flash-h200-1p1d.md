@@ -1,7 +1,7 @@
 ---
 title: "Optimizing DeepSeek-V4.1-Flash on H200 with SGLang PD Disaggregation — Part II"
 author: "Bofeng Jiang, Bingjia Wang, Siyuan Chen, Jincong Chen, Xiangxiang Gao, Yongxu Ai, Kaixin Shen, Jingtong Wu, Chunmao Zhu and Jiangming Yang — Ant International AI Infra Team"
-date: "December 14, 2026"
+date: "December 23, 2026"
 previewImg: /images/blog/deepseek-v41-flash-h200-1p1d/cover.png
 description: "On eight H200s, mean end-to-end latency for DeepSeek-V4.1-Flash fell 21.05–24.12% at a target cache hit rate of 0.93. Historical comparisons at 0.50 and 0.70 showed reductions of 20.40–30.90% with less control over cache state."
 type: blog
