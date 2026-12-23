@@ -330,7 +330,7 @@ For more background on high-performance prefill-only decision models, see [this 
 
 This post was developed in collaboration with the SGLang and LinkedIn teams.
 
-**LinkedIn:** Chuanrui Zhu, Sundara Raman Ramachandran, Shri Rajamanikandan Vasudevan, Qing Lan, Jian Sheng, I-Ting Chen, Fedor Borisyuk
+**LinkedIn:** Chuanrui Zhu, Sundara Raman Ramachandran, Shri Rajamanikandan Vasudevan, Qing Lan, Jian Sheng, I-Ting Chen, Mingzhi Zhu, Xueying Lu, Sarang Metkar, Jiahao Xu, Jinyu (Roger) Zhang, Raghavan Muthuregunathan, Fedor Borisyuk
 
 **SGLang:** Liangsheng Yin, Qiaolin Yu, Lingyan Hao, Mingyi Lu
 
