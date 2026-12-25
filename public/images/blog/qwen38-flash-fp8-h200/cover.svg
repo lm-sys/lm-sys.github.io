@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<title>Qwen3.8-Flash FP8 on four H200s</title>
+<rect width="1600" height="900" fill="#10263d"/>
+<g font-family="DejaVu Sans,sans-serif" fill="white">
+<text x="92" y="112" font-size="32" letter-spacing="4" fill="#72e4c7">SGLANG  /  ANT INTERNATIONAL AI INFRA</text>
+<text x="88" y="265" font-size="114" font-weight="bold">Qwen3.8-Flash FP8</text>
+<text x="92" y="359" font-size="57">Disaggregated serving on 4 × H200</text>
+<path d="M94 442H1506" stroke="#446077" stroke-width="2"/>
+<text x="94" y="512" font-size="32" fill="#c1d6e7">End-to-end output throughput relative to baseline</text>
+<g font-size="33">
+<text x="94" y="614">No prefix reuse</text>
+<text x="94" y="722">~93% cache hits</text>
+</g>
+<rect x="446" y="569" width="634.6" height="60" rx="8" fill="#65acf6"/>
+<rect x="446" y="677" width="874" height="60" rx="8" fill="#55d8b6"/>
+<path d="M826 546V752" stroke="white" stroke-dasharray="7 6" stroke-width="3"/>
+<g font-size="46" font-weight="bold"><text x="1106" y="615">1.67×</text><text x="1345" y="722">2.30×</text></g>
+<text x="94" y="837" font-size="31" fill="#c1d6e7">1P1D    /    64K input tokens    /    1,000 output tokens    /    Mean TTFT ≤ 3 s</text>
+</g>
+</svg>
