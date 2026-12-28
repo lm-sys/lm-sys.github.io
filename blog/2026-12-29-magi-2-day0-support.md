@@ -10,7 +10,7 @@ type: blog
 
 We are excited to announce Day-0 support for **[MAGI-2](https://sand.ai)** (480B) in **[SGLang Diffusion](https://github.com/sgl-project/sglang)**, launching simultaneously on **NVIDIA** (B300, B200, H200) and **AMD** (MI355X, MI350X) GPUs.
 
-On the released [sand-ai/MAGI-2](https://huggingface.co/sand-ai/MAGI-2) weights, SGLang Diffusion generates a 10-second 720p video with synchronized 44.1 kHz stereo audio in **115.5 s** on 8× H200 and **122.6 s** on 4× B300, and down to **68.5 s** (speech-safe Balanced FP8) or **56.6 s** (Fast MXFP4) on 8× MI355X. This brings self-hosted cost down to **<span class="mathjax_ignore">$0.031–$0.044/sec</span> (<span class="mathjax_ignore">$1.89–$2.64/min</span>)** — up to 2.5× below official MAGI-2 and MiniMax-H3 APIs, and 4×–8× below Seedance 2.6 720p.
+On the released [sand-ai/MAGI-2](https://huggingface.co/sand-ai/MAGI-2) weights, SGLang Diffusion generates a 10-second 720p video with synchronized 44.1 kHz stereo audio in **115.5 s** on 8× H200 and **122.6 s** on 4× B300, and down to **68.5 s** (speech-safe Balanced FP8) or **56.6 s** (Fast MXFP4) on 8× MI355X. This brings self-hosted cost down to **<span class="mathjax_ignore">$0.031–$0.044/sec</span> (<span class="mathjax_ignore">$1.89–$2.64/min</span>)** — up to 2.5× below the official MAGI-2 API, and 4×–8× below Seedance 2.6 720p.
 
 ![SGLang Diffusion Day-0 Support for MAGI-2 (480B) on NVIDIA and AMD](/images/blog/magi-2-day0-support/cover.png)
 
@@ -24,12 +24,12 @@ On the released [sand-ai/MAGI-2](https://huggingface.co/sand-ai/MAGI-2) weights,
 
 ## Cost Analysis
 
-Unit cost per generated video-second determines commercial viability. Below we compare public API pricing for **Seedance 2.6**, **MiniMax-H3**, and **MAGI-2** against verified self-hosted recipes on **SGLang Diffusion** (10-second 720p/768p joint video+audio clips):
+Unit cost per generated video-second determines commercial viability. Below we compare public API pricing for **Seedance 2.6** and **MAGI-2** against verified self-hosted recipes on **SGLang Diffusion** (10-second 720p/768p joint video+audio clips):
 
 | Model & Deployment | 10 s Latency | Cost / Video-Sec | Cost / Video-Min |
 | --- | ---: | ---: | ---: |
 | **Seedance 2.6**<br>*(Official API, 720p)* | — | <span class="mathjax_ignore">$0.19–$0.25</span> | <span class="mathjax_ignore">$11.40–$15.00</span> |
-| **MiniMax-H3 / MAGI-2**<br>*(Official API)* | — | <span class="mathjax_ignore">$0.080</span> | <span class="mathjax_ignore">$4.80</span> |
+| **MAGI-2**<br>*(Official API)* | — | <span class="mathjax_ignore">$0.080</span> | <span class="mathjax_ignore">$4.80</span> |
 | **[MiniMax-H3](/blog/2026-08-27-minimax-h3-h200) on SGLang**<br>*(8× H200)* | 38.2 s | <span class="mathjax_ignore">$0.030–$0.038</span> | <span class="mathjax_ignore">$1.78–$2.29</span> |
 | **MAGI-2 on SGLang**<br>*(4× B300, Fast)* | 122.6 s | <span class="mathjax_ignore">$0.082–$0.129</span> | <span class="mathjax_ignore">$4.90–$7.76</span> |
 | **MAGI-2 on SGLang**<br>*(8× H200, Fast)* | 115.5 s | <span class="mathjax_ignore">$0.090–$0.116</span> | <span class="mathjax_ignore">$5.39–$6.93</span> |
@@ -38,7 +38,7 @@ Unit cost per generated video-second determines commercial viability. Below we c
 
 <p class="mathjax_ignore" style="color: #6b7280; font-size: 0.9rem; line-height: 1.5; margin-top: 0.5rem;"><strong>Methodology:</strong> Steady-state compute cost across representative cloud GPU bands (B300 $6.00–$9.50, H200 $3.50–$4.50, MI355X $2.50–$3.50/GPU-hr) on warm 10 s 720p (250 frames, 16 steps, 44.1 kHz stereo) clips using the released <a href="https://huggingface.co/sand-ai/MAGI-2">sand-ai/MAGI-2</a> weights through decoding, excluding cold load and MP4 muxing. For reference, Seedance 2.6 1080p API is $0.46–$0.48/s ($27.60–$28.80/min). On NVIDIA, <strong>4× H200</strong> runs Fast at 217.2 s ($0.084–$0.109/s). On AMD, <strong>Balanced</strong> (dense FP8, 68.5 s, PCM cosine 0.983) is recommended for dialogue-heavy clips, while <strong>Fast</strong> (MXFP4, 56.6 s, 89.0 GiB/GPU) offers the lowest cost and VRAM for ambient or non-speech clips; half-node <strong>4× MI355X</strong> matches Balanced unit cost at 137.0 s (2 replicas/node).</p>
 
-Despite **14.5× more parameters** than MiniMax-H3, MAGI-2 on SGLang Diffusion nearly matches 33B MiniMax-H3's self-hosted unit cost on AMD MI355X while cutting official API pricing by **1.8×–2.5×** (and **4.3×–8.0×** vs. Seedance 2.6 720p).
+Despite **14.5× more parameters** than MiniMax-H3, MAGI-2 on SGLang Diffusion nearly matches 33B MiniMax-H3's self-hosted unit cost on AMD MI355X while cutting MAGI-2's official API pricing by **1.8×–2.5×** (and **4.3×–8.0×** vs. Seedance 2.6 720p).
 
 ## Architecture: Why Serving MAGI-2 Is Hard
 
