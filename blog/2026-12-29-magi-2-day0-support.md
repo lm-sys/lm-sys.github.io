@@ -1,18 +1,18 @@
 ---
-title: "SGLang Diffusion Adds Day-0 Support for MAGI-2 (480B) on NVIDIA and AMD"
+title: "SGLang Diffusion and Miles Add Day-0 Support for MAGI-2"
 author: "SGLang Diffusion Team"
 date: "December 29, 2026"
 previewImg: /images/blog/magi-2-day0-support/cover.png
 ogImage: /images/blog/magi-2-day0-support/cover.png
-description: "Day-0 support for MAGI-2 (480B) in SGLang Diffusion across NVIDIA (B300, B200, H200) and AMD (MI355X, MI350X) GPUs — 10-second 720p video+audio in 115.5–122.6 s on 8× H200 / 4× B300 and 56.6 s on 8× MI355X ($1.89–$2.64/min)."
+description: "Day-0 support for MAGI-2 in SGLang Diffusion and Miles-Diffusion across NVIDIA (B300, B200, H200) and AMD (MI355X, MI350X) GPUs — 10-second 720p video+audio in 115.5–122.6 s on 8× H200 / 4× B300 and 56.6 s on 8× MI355X ($1.89–$2.64/min)."
 type: blog
 ---
 
-We are excited to announce Day-0 support for **[MAGI-2](https://sand.ai)** (480B) in **[SGLang Diffusion](https://github.com/sgl-project/sglang)**, launching simultaneously on **NVIDIA** (B300, B200, H200) and **AMD** (MI355X, MI350X) GPUs.
+We are excited to announce Day-0 support for **[MAGI-2](https://sand.ai)** (480B) in **[SGLang Diffusion](https://github.com/sgl-project/sglang)** and **[Miles-Diffusion](https://github.com/radixark/miles_diffusion)**, launching simultaneously on **NVIDIA** (B300, B200, H200) and **AMD** (MI355X, MI350X) GPUs.
 
 On the released [sand-ai/MAGI-2](https://huggingface.co/sand-ai/MAGI-2) weights, SGLang Diffusion generates a 10-second 720p video with synchronized 44.1 kHz stereo audio in **115.5 s** on 8× H200 and **122.6 s** on 4× B300, and down to **68.5 s** (speech-safe Balanced FP8) or **56.6 s** (Fast MXFP4) on 8× MI355X. This brings self-hosted cost down to **<span class="mathjax_ignore">$0.031–$0.044/sec</span> (<span class="mathjax_ignore">$1.89–$2.64/min</span>)** — up to 2.5× below the official MAGI-2 API, and 4×–8× below Seedance 2.6 720p.
 
-![SGLang Diffusion Day-0 Support for MAGI-2 (480B) on NVIDIA and AMD](/images/blog/magi-2-day0-support/cover.png)
+![SGLang Diffusion and Miles Day-0 Support for MAGI-2](/images/blog/magi-2-day0-support/cover.png)
 
 ## Highlights
 

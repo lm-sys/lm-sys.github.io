@@ -650,12 +650,7 @@ function render() {
         state.copied ? "Copied" : "Copy"
       )
     ),
-    el("pre", null, activeText),
-    el(
-      "div",
-      { className: "cmd-footer" },
-      "Optional: add SGLANG_MAGI2_QWEN_TP=1 to shard Qwen3.5-27B text encoding across GPUs."
-    )
+    el("pre", null, activeText)
   );
   app.appendChild(cmdCard);
 }
