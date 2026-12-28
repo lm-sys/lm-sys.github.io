@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MAGI-2 Command Picker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #F6F6F6;
+    color: #171717;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .picker {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px 0;
+  }
+  .card {
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 10px;
+  }
+  .row + .row {
+    padding-top: 6px;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .row-label {
+    width: 112px;
+    min-height: 28px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #6b6b6b;
+    line-height: 14px;
+  }
+  .vendor-label {
+    width: 112px;
+    min-height: 28px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: #6b6b6b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #171717;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .chip:hover:not(:disabled):not(.active) {
+    background: #fafafa;
+    border-color: #a3a3a3;
+  }
+  .chip.active {
+    background: #C54E36;
+    border-color: #C54E36;
+    color: #ffffff;
+  }
+  .chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .vram {
+    font-size: 10.5px;
+    font-weight: 400;
+    color: #6b6b6b;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.active .vram {
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .caption {
+    flex-basis: 100%;
+    margin: 2px 0 0 122px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #6b7280;
+  }
+  .cmd-card {
+    background: #f5f5f5;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .cmd-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: #fafafa;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  .cmd-left {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .tabs {
+    display: inline-flex;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    background: #f4f4f5;
+    overflow: hidden;
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    color: #525252;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    cursor: pointer;
+    line-height: 16px;
+  }
+  .tab + .tab {
+    border-left: 1px solid #d4d4d4;
+  }
+  .tab.active {
+    background: #ffffff;
+    color: #171717;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  .topo-pill {
+    font-size: 11px;
+    font-weight: 500;
+    color: #525252;
+    background: #efefef;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #171717;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    line-height: 16px;
+  }
+  .copy-btn:hover {
+    background: #f5f5f5;
+    border-color: #a3a3a3;
+  }
+  .copy-btn.copied {
+    background: #d1fae5;
+    border-color: #10b981;
+    color: #065f46;
+  }
+  pre {
+    margin: 0;
+    padding: 12px 16px;
+    max-height: 230px;
+    font-family: "Menlo", "Monaco", "SFMono-Regular", "Consolas", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #262626;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: auto;
+  }
+  .cmd-footer {
+    padding: 6px 12px;
+    background: #fafafa;
+    border-top: 1px solid #e5e5e5;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #6b7280;
+  }
+  @media (max-width: 600px) {
+    .row-label, .vendor-label { width: 100%; min-height: auto; }
+    .caption { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="picker" id="app"></div>
+<script>
+// Source of truth synced from SGLang Cookbook docs/src/snippets/configs/SandAI/magi-2-base.jsx
+const config = (() => {
+  const AMD = new Set(["mi355x", "mi350x"]);
+  const BLACKWELL = new Set(["b300", "b200"]);
+
+  const effectiveQuality = (s) => {
+    if (s.quality !== "auto") return s.quality;
+    return s.profile === "dense" ? "lossless" : "high";
+  };
+
+  const residentLayersOf = (hw, n, profile) => {
+    if (profile === "dense") {
+      if (hw === "b300") return n === 8 ? 40 : 30;
+      if (hw === "b200") return n === 8 ? 32 : 18;
+      if (hw === "h200") return n === 8 ? 24 : 12;
+      if (AMD.has(hw)) return n === 8 ? 40 : 30;
+    }
+    if (hw === "h200" && n === 4) return 16;
+    return 40;
+  };
+
+  const tierOf = (hw, profile) => {
+    if (profile === "a8w4") return "mxfp4_fast";
+    if (profile !== "fp8_dense" && profile !== "fp8_sol") return null;
+    if (AMD.has(hw)) return "fp8_mxfp8attn";
+    return hw === "h200" ? "fp8_experts_sm90" : "fp8_experts_fast";
+  };
+
+  const supportsFp8 = (s) =>
+    !BLACKWELL.has(s.hw) || Number(s.gpus_per_node) === 4;
+
+  const supportsSol = (s) =>
+    (s.hw === "b300" && Number(s.gpus_per_node) === 4) ||
+    (s.hw === "h200" && [4, 8].includes(Number(s.gpus_per_node)));
+
+  const hardwareGroups = [
+    {
+      label: "NVIDIA",
+      items: [
+        { id: "b300", label: "B300", vram: "288GB", defaultGpus: 4 },
+        { id: "b200", label: "B200", vram: "192GB", defaultGpus: 4 },
+        { id: "h200", label: "H200", vram: "141GB", defaultGpus: 8 },
+      ],
+    },
+    {
+      label: "AMD",
+      items: [
+        { id: "mi355x", label: "MI355X", vram: "288GB", defaultGpus: 8 },
+        { id: "mi350x", label: "MI350X", vram: "288GB", defaultGpus: 4 },
+      ],
+    },
+  ];
+
+  const overlayDims = [
+    {
+      id: "profile",
+      title: "Server profile",
+      options: [
+        {
+          id: "dense",
+          label: "BF16 dense",
+          description: "Exact or lossless BF16 reference path across all supported accelerators.",
+        },
+        {
+          id: "fp8_dense",
+          label: "FP8 experts",
+          description: "Balanced default with W8-S5. NVIDIA uses FlashAttention; AMD keeps steps 0–3 and audio/text in BF16 and runs video attention in MXFP8.",
+          disabled: (s) => !supportsFp8(s),
+          disableReason: "Use 4 GPUs on Blackwell for FP8 experts.",
+        },
+        {
+          id: "fp8_sol",
+          label: "FP8 + Sol",
+          description: "Fast NVIDIA recipe (requires Sol backend with LSE support). Select 10s · 720p and W8-S5.",
+          disabled: (s) => !supportsSol(s),
+          disableReason: "Targets 4 × B300, 4 × H200, or 8 × H200.",
+        },
+        {
+          id: "a8w4",
+          label: "A8W4 experts",
+          description: "Fast AMD recipe (MXFP4 experts + W4A16 audio/text bypass, 89.0 GiB/GPU on 8× MI355X).",
+          disabled: (s) => !AMD.has(s.hw),
+          disableReason: "Requires AMD CDNA4 (MI355X or MI350X).",
+        },
+      ],
+    },
+    {
+      id: "mode",
+      title: "Conditioning",
+      options: [
+        { id: "text", label: "Text (T2VA)" },
+        { id: "image", label: "First frame (I2VA)" },
+        { id: "refs", label: "Three references (Ref2VA)" },
+      ],
+    },
+    {
+      id: "clip",
+      title: "Clip",
+      options: [
+        { id: "full", label: "10s · 720p · 25 fps" },
+        { id: "smoke", label: "2s · 720p · 25 fps" },
+        { id: "low", label: "10s · 540p · 12.5 fps" },
+      ],
+    },
+    {
+      id: "cache",
+      title: "Cache-DiT",
+      options: [
+        { id: "off", label: "Off" },
+        {
+          id: "s5",
+          label: "W8-S5 (five skips)",
+          description: "Skips video on steps 8, 10, 11, 13, 14 while recomputing audio every step against cached video KV.",
+        },
+        {
+          id: "s4",
+          label: "W9-S4 (four skips)",
+          description: "Conservative 4-skip schedule (steps 9, 11, 13, 14) for speech-heavy clips.",
+        },
+        {
+          id: "s6",
+          label: "S6 (six skips)",
+          description: "Skips video on steps 6, 8, 10, 11, 13, 14; check speech onset on dialogue clips.",
+        },
+      ],
+    },
+  ];
+
+  const resolveServe = (s) => {
+    const n = Number(s.gpus_per_node);
+    const amd = AMD.has(s.hw);
+    const sol = s.profile === "fp8_sol";
+    const env = amd
+      ? ["SGLANG_USE_AITER=1"]
+      : ["PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True"];
+
+    if (s.hw === "mi355x" && n === 8) env.push("SGLANG_ROCM_MHA_V4=1");
+
+    const tier = tierOf(s.hw, s.profile);
+    if (tier) {
+      env.push("SGLANG_MAGI2_BASE_TIER=" + tier);
+      if (BLACKWELL.has(s.hw)) env.push("SGLANG_MAGI2_SM103_EP_OVERLAP=1");
+      if (s.hw === "h200" && n === 8) {
+        env.push("SGLANG_MAGI2_SM90_EP_DIRECT=1", "SGLANG_MAGI2_SM90_EP_OVERLAP=0");
+      }
+    }
+
+    const lines = env.map((e) => e + " \\");
+    lines.push('sglang serve --model-path "$MODEL_PATH" \\');
+    lines.push("  --num-gpus " + n + " --ulysses-degree " + n + " --attention-backend " + (amd ? "aiter" : sol ? "sol_attn" : "fa") + " \\");
+
+    if (sol) {
+      const params = {
+        tau: 1.0,
+        dense_steps: s.hw === "b300" ? 3 : n === 8 ? 4 : 2,
+        kv_splits: "auto",
+      };
+      lines.push("  --attention-backend-config '" + JSON.stringify(params) + "' \\");
+    }
+
+    lines.push("  --use-fsdp-inference false --warmup-mode off \\");
+
+    const layers = residentLayersOf(s.hw, n, s.profile);
+    const offload = layers < 40;
+    lines.push(
+      "  --component-residency all=component-offload text_encoder=layerwise-offload dit=" +
+        (offload ? "layerwise-offload" : "resident") + " \\"
+    );
+    if (offload) {
+      lines.push("  --dit-layerwise-resident-layers " + layers + " --dit-layerwise-residency-policy strided \\");
+      lines.push("  --dit-layerwise-residency-lifetime permanent --dit-offload-prefetch-size 1 \\");
+    }
+    lines.push("  --host 127.0.0.1 --port 30000");
+
+    const summary =
+      "Ulysses/EP " + n + " · " +
+      (offload ? "Layerwise offload (" + layers + "/40 strided)" : "Resident DiT (40/40)");
+    return { command: lines.join("\n"), summary };
+  };
+
+  const resolveCurl = (s) => {
+    const low = s.clip === "low";
+    const payload = {
+      prompt: "A ferry crosses a quiet harbor. Waves lap against the hull.",
+      target: {
+        resolution: low ? "540p" : "720p",
+        aspect_ratio: "16:9",
+        fps: low ? 12.5 : 25,
+        duration_seconds: s.clip === "smoke" ? 2 : 10,
+      },
+      seed: 42,
+      num_inference_steps: 16,
+      guidance_scale: 1,
+      quality: effectiveQuality(s),
+      enable_cache_dit: s.cache !== "off",
+    };
+    if (["s4", "s5", "s6"].includes(s.cache)) {
+      payload.cache_dit_params = { scm_preset: "magi2_" + s.cache };
+    }
+    if (s.mode === "image") payload.input_reference = "/data/ferry.png";
+    if (s.mode === "refs") {
+      payload.prompt =
+        "The ferry in ref_1 sails through the harbor in ref_2 under the sunset in ref_3. Waves lap against the hull.";
+      payload.reference_groups = ["ferry", "harbor", "sunset"].map((name) => ({
+        image_path: "/data/" + name + ".png",
+      }));
+    }
+    return (
+      "curl -sS http://127.0.0.1:30000/v1/videos \\\n" +
+      "  -H 'Content-Type: application/json' \\\n" +
+      "  -d '" + JSON.stringify(payload, null, 2) + "'"
+    );
+  };
+
+  return { hardwareGroups, overlayDims, resolveServe, resolveCurl };
+})();
+
+const state = {
+  hw: "b300",
+  gpus_per_node: 4,
+  profile: "fp8_sol",
+  mode: "text",
+  clip: "full",
+  cache: "s5",
+  quality: "auto",
+  activeTab: "serve",
+  copied: false,
+};
+
+function snapInvalidSelections() {
+  const profileDim = config.overlayDims.find((d) => d.id === "profile");
+  const cur = profileDim.options.find((o) => o.id === state.profile);
+  if (cur && typeof cur.disabled === "function" && cur.disabled(state)) {
+    const preferredOrder = ["fp8_dense", "dense", "a8w4", "fp8_sol"];
+    for (const id of preferredOrder) {
+      const opt = profileDim.options.find((o) => o.id === id);
+      if (opt && !(typeof opt.disabled === "function" && opt.disabled(state))) {
+        state.profile = id;
+        break;
+      }
+    }
+  }
+}
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "className") node.className = v;
+      else if (k === "onClick") node.addEventListener("click", v);
+      else if (k === "disabled") node.disabled = !!v;
+      else if (v !== undefined && v !== null) node.setAttribute(k, v);
+    }
+  }
+  for (const ch of children) {
+    if (ch === null || ch === undefined || ch === false) continue;
+    node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+  }
+  return node;
+}
+
+function render() {
+  snapInvalidSelections();
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+
+  // 1. Hardware + GPU count card
+  const hwCard = el("div", { className: "card" });
+  for (const grp of config.hardwareGroups) {
+    const chips = el(
+      "div",
+      { className: "chips" },
+      ...grp.items.map((item) =>
+        el(
+          "button",
+          {
+            type: "button",
+            className: "chip" + (state.hw === item.id ? " active" : ""),
+            onClick: () => {
+              state.hw = item.id;
+              state.gpus_per_node = item.defaultGpus;
+              state.copied = false;
+              render();
+            },
+          },
+          item.label,
+          el("span", { className: "vram" }, item.vram)
+        )
+      )
+    );
+    hwCard.appendChild(el("div", { className: "row" }, el("div", { className: "vendor-label" }, grp.label), chips));
+  }
+
+  // GPU count row
+  const gpuRow = el(
+    "div",
+    { className: "row" },
+    el("div", { className: "row-label" }, "GPUs"),
+    el(
+      "div",
+      { className: "chips" },
+      ...[4, 8].map((n) =>
+        el(
+          "button",
+          {
+            type: "button",
+            className: "chip" + (state.gpus_per_node === n ? " active" : ""),
+            onClick: () => {
+              state.gpus_per_node = n;
+              state.copied = false;
+              render();
+            },
+          },
+          n + " GPUs"
+        )
+      )
+    )
+  );
+  hwCard.appendChild(gpuRow);
+  app.appendChild(hwCard);
+
+  // 2. Options card
+  const optCard = el("div", { className: "card" });
+  for (const dim of config.overlayDims) {
+    const selectedOpt = dim.options.find((o) => o.id === state[dim.id]);
+    const row = el(
+      "div",
+      { className: "row" },
+      el("div", { className: "row-label" }, dim.title),
+      el(
+        "div",
+        { className: "chips" },
+        ...dim.options.map((opt) => {
+          const isDis = typeof opt.disabled === "function" && opt.disabled(state);
+          return el(
+            "button",
+            {
+              type: "button",
+              className: "chip" + (state[dim.id] === opt.id ? " active" : ""),
+              disabled: isDis,
+              title: isDis && opt.disableReason ? opt.disableReason : "",
+              onClick: () => {
+                if (isDis) return;
+                state[dim.id] = opt.id;
+                state.copied = false;
+                render();
+              },
+            },
+            opt.label
+          );
+        })
+      ),
+      selectedOpt && selectedOpt.description
+        ? el("p", { className: "caption" }, selectedOpt.description)
+        : null
+    );
+    optCard.appendChild(row);
+  }
+  app.appendChild(optCard);
+
+  // 3. Output command card
+  const serve = config.resolveServe(state);
+  const curl = config.resolveCurl(state);
+  const activeText = state.activeTab === "serve" ? serve.command : curl;
+
+  const cmdCard = el(
+    "div",
+    { className: "cmd-card" },
+    el(
+      "div",
+      { className: "cmd-header" },
+      el(
+        "div",
+        { className: "cmd-left" },
+        el(
+          "div",
+          { className: "tabs" },
+          el(
+            "button",
+            {
+              type: "button",
+              className: "tab" + (state.activeTab === "serve" ? " active" : ""),
+              onClick: () => {
+                state.activeTab = "serve";
+                state.copied = false;
+                render();
+              },
+            },
+            "Server launch"
+          ),
+          el(
+            "button",
+            {
+              type: "button",
+              className: "tab" + (state.activeTab === "curl" ? " active" : ""),
+              onClick: () => {
+                state.activeTab = "curl";
+                state.copied = false;
+                render();
+              },
+            },
+            "Request cURL"
+          )
+        ),
+        el("span", { className: "topo-pill" }, serve.summary)
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          className: "copy-btn" + (state.copied ? " copied" : ""),
+          onClick: () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(activeText).catch(() => {});
+            }
+            state.copied = true;
+            render();
+            setTimeout(() => {
+              state.copied = false;
+              render();
+            }, 1500);
+          },
+        },
+        state.copied ? "Copied" : "Copy"
+      )
+    ),
+    el("pre", null, activeText),
+    el(
+      "div",
+      { className: "cmd-footer" },
+      "Optional: add SGLANG_MAGI2_QWEN_TP=1 to shard Qwen3.5-27B text encoding across GPUs."
+    )
+  );
+  app.appendChild(cmdCard);
+}
+
+render();
+</script>
+</body>
+</html>
