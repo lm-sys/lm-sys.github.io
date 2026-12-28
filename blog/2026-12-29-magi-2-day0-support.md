@@ -8,16 +8,16 @@ description: "Day-0 support for MAGI-2 in SGLang Diffusion and Miles-Diffusion a
 type: blog
 ---
 
-We are excited to announce Day-0 support for **[MAGI-2](https://sand.ai)** (480B) in **[SGLang Diffusion](https://github.com/sgl-project/sglang)** and **[Miles-Diffusion](https://github.com/radixark/miles_diffusion)**, launching simultaneously on **NVIDIA** (B300, B200, H200) and **AMD** (MI355X, MI350X) GPUs.
+We are excited to announce Day-0 support for **[MAGI-2](https://sand.ai)** (482B) in **[SGLang Diffusion](https://github.com/sgl-project/sglang)** and **[Miles-Diffusion](https://github.com/radixark/miles_diffusion)**, launching simultaneously on **NVIDIA** (B300, B200, H200) and **AMD** (MI355X, MI350X) GPUs.
 
-On the released [sand-ai/MAGI-2](https://huggingface.co/sand-ai/MAGI-2) weights, SGLang Diffusion generates a 10-second 720p video with synchronized 44.1 kHz stereo audio in **115.5 s** on 8× H200 and **122.6 s** on 4× B300, and down to **68.5 s** (speech-safe Balanced FP8) or **56.6 s** (Fast MXFP4) on 8× MI355X. This brings self-hosted cost down to **<span class="mathjax_ignore">$0.031–$0.044/sec</span> (<span class="mathjax_ignore">$1.89–$2.64/min</span>)** — up to 2.5× below the official MAGI-2 API, and 4×–8× below Seedance 2.6 720p.
+On the released [sand-ai/MAGI-2](https://huggingface.co/sand-ai/MAGI-2) weights, SGLang Diffusion generates a 10-second 720p video with synchronized 44.1 kHz stereo audio in **115.5 s** on 8× H200 and **122.6 s** on 4× B300, and down to **68.5 s** (speech-safe Balanced FP8) or **56.6 s** (Fast MXFP4) on 8× MI355X. This brings self-hosted cost down to **<span class="mathjax_ignore">&#36;0.031–&#36;0.044/sec</span> (<span class="mathjax_ignore">&#36;1.89–&#36;2.64/min</span>)** — up to 2.5× below the official MAGI-2 API, and 4×–8× below Seedance 2.6 720p.
 
 ![SGLang Diffusion and Miles Day-0 Support for MAGI-2](/images/blog/magi-2-day0-support/cover.png)
 
 ## Highlights
 
 - **Frontier audio-video quality, open weights:** Native 720p / 25 fps video (up to 30 s) with synchronized 44.1 kHz stereo dialogue, foley, and music in 16 denoising steps. On the Artificial Analysis Video Arena, MAGI-2 reaches ~1,149–1,165 Elo and debuts #1 in Image-to-Video with audio.
-- **14.5× the parameters of MiniMax-H3:** 480B total (~28B active) Multi-Head Latent MoE with 4,096 routed experts per layer, ~1 TB of BF16 weights, and 227,285 tokens per 10-second 720p clip.
+- **14.6× the parameters of MiniMax-H3:** 482B total (~28B active) Multi-Head Latent MoE with 4,096 routed experts per layer, ~1 TB of BF16 weights, and 227,285 tokens per 10-second 720p clip.
 - **Dual-platform Day-0 support:** Silicon-tuned recipes for NVIDIA Blackwell/Hopper (B300, B200, H200) and AMD CDNA4 (MI355X/MI350X, including half-node 4× MI355X serving), starting from a **2.34×** byte-exact BF16 speedup over the native reference.
 - **Audio-preserving acceleration:** Modality-split quantization, asymmetric step caching, and early-step-protected Sol-Attn deliver another **1.9×–2.4×** speedup while helping preserve speech and lip-sync.
 - **Fast multi-reference encoder stack:** Per-media Qwen3.5 ViT caching with data-parallel vision encoding, a hybrid KV + GatedDeltaNet radix prefix cache, and Qwen3.5-27B tensor parallelism speed up multi-reference conditioning by **4×–7.4×**.
@@ -28,24 +28,24 @@ Unit cost per generated video-second determines commercial viability. Below we c
 
 | Model & Deployment | 10 s Latency | Cost / Video-Sec | Cost / Video-Min |
 | --- | ---: | ---: | ---: |
-| **Seedance 2.6**<br>*(Official API, 720p)* | — | <span class="mathjax_ignore">$0.19–$0.25</span> | <span class="mathjax_ignore">$11.40–$15.00</span> |
-| **MAGI-2**<br>*(Official API)* | — | <span class="mathjax_ignore">$0.080</span> | <span class="mathjax_ignore">$4.80</span> |
-| **MAGI-2 on SGLang**<br>*(4× B300, Fast)* | 122.6 s | <span class="mathjax_ignore">$0.082–$0.129</span> | <span class="mathjax_ignore">$4.90–$7.76</span> |
-| **MAGI-2 on SGLang**<br>*(8× H200, Fast)* | 115.5 s | <span class="mathjax_ignore">$0.090–$0.116</span> | <span class="mathjax_ignore">$5.39–$6.93</span> |
-| **MAGI-2 on SGLang**<br>*(8× MI355X, Balanced)* | **68.5 s** | **<span class="mathjax_ignore">$0.038–$0.053</span>** | **<span class="mathjax_ignore">$2.28–$3.20</span>** |
-| **MAGI-2 on SGLang**<br>*(8× MI355X, Fast)* | **56.6 s** | **<span class="mathjax_ignore">$0.031–$0.044</span>** | **<span class="mathjax_ignore">$1.89–$2.64</span>** |
+| **Seedance 2.6**<br>*(Official API, 720p)* | — | <span class="mathjax_ignore">&#36;0.19–&#36;0.25</span> | <span class="mathjax_ignore">&#36;11.40–&#36;15.00</span> |
+| **MAGI-2**<br>*(Official API)* | — | <span class="mathjax_ignore">&#36;0.080</span> | <span class="mathjax_ignore">&#36;4.80</span> |
+| **MAGI-2 on SGLang**<br>*(4× B300, Fast)* | 122.6 s | <span class="mathjax_ignore">&#36;0.082–&#36;0.129</span> | <span class="mathjax_ignore">&#36;4.90–&#36;7.76</span> |
+| **MAGI-2 on SGLang**<br>*(8× H200, Fast)* | 115.5 s | <span class="mathjax_ignore">&#36;0.090–&#36;0.116</span> | <span class="mathjax_ignore">&#36;5.39–&#36;6.93</span> |
+| **MAGI-2 on SGLang**<br>*(8× MI355X, Balanced)* | **68.5 s** | **<span class="mathjax_ignore">&#36;0.038–&#36;0.053</span>** | **<span class="mathjax_ignore">&#36;2.28–&#36;3.20</span>** |
+| **MAGI-2 on SGLang**<br>*(8× MI355X, Fast)* | **56.6 s** | **<span class="mathjax_ignore">&#36;0.031–&#36;0.044</span>** | **<span class="mathjax_ignore">&#36;1.89–&#36;2.64</span>** |
 
-<p class="mathjax_ignore" style="color: #6b7280; font-size: 0.9rem; line-height: 1.5; margin-top: 0.5rem;"><strong>Methodology:</strong> Steady-state compute cost across representative cloud GPU bands (B300 $6.00–$9.50, H200 $3.50–$4.50, MI355X $2.50–$3.50/GPU-hr) on warm 10 s 720p (250 frames, 16 steps, 44.1 kHz stereo) clips using the released <a href="https://huggingface.co/sand-ai/MAGI-2">sand-ai/MAGI-2</a> weights through decoding, excluding cold load and MP4 muxing. For reference, Seedance 2.6 1080p API is $0.46–$0.48/s ($27.60–$28.80/min). On NVIDIA, <strong>4× H200</strong> runs Fast at 217.2 s ($0.084–$0.109/s). On AMD, <strong>Balanced</strong> (dense FP8, 68.5 s, PCM cosine 0.983) is recommended for dialogue-heavy clips, while <strong>Fast</strong> (MXFP4, 56.6 s, 89.0 GiB/GPU) offers the lowest cost and VRAM for ambient or non-speech clips; half-node <strong>4× MI355X</strong> matches Balanced unit cost at 137.0 s (2 replicas/node).</p>
+<p class="mathjax_ignore" style="color: #6b7280; font-size: 0.9rem; line-height: 1.5; margin-top: 0.5rem;"><strong>Methodology:</strong> Steady-state compute cost across representative cloud GPU bands (B300 &#36;6.00–&#36;9.50, H200 &#36;3.50–&#36;4.50, MI355X &#36;2.50–&#36;3.50/GPU-hr) on warm 10 s 720p (250 frames, 16 steps, 44.1 kHz stereo) clips using the released <a href="https://huggingface.co/sand-ai/MAGI-2">sand-ai/MAGI-2</a> weights through decoding, excluding cold load and MP4 muxing. For reference, Seedance 2.6 1080p API is &#36;0.46–&#36;0.48/s (&#36;27.60–&#36;28.80/min). On NVIDIA, <strong>4× H200</strong> runs Fast at 217.2 s (&#36;0.084–&#36;0.109/s). On AMD, <strong>Balanced</strong> (dense FP8, 68.5 s, PCM cosine 0.983) is recommended for dialogue-heavy clips, while <strong>Fast</strong> (MXFP4, 56.6 s, 89.0 GiB/GPU) offers the lowest cost and VRAM for ambient or non-speech clips; half-node <strong>4× MI355X</strong> matches Balanced unit cost at 137.0 s (2 replicas/node).</p>
 
 Self-hosting MAGI-2 on SGLang Diffusion cuts MAGI-2's official API pricing by **1.8×–2.5×** on AMD MI355X — and **4.3×–8.0×** vs. Seedance 2.6 720p — while keeping 4× B300 and 8× H200 deployments competitive with API unit cost.
 
 ## Architecture: Why Serving MAGI-2 Is Hard
 
-Compared to **[MiniMax-H3](/blog/2026-08-27-minimax-h3-h200)** (33B dense), MAGI-2 scales total capacity by **14.5×** through a sparse Multi-Head Latent MoE backbone:
+Compared to **[MiniMax-H3](/blog/2026-08-27-minimax-h3-h200)** (33B dense), MAGI-2 scales total capacity by **14.6×** through a sparse Multi-Head Latent MoE backbone:
 
 | Dimension | MiniMax-H3 | MAGI-2 |
 | --- | --- | --- |
-| Total / active params | 33B / 33B (dense) | **480B / ~28B** (14.5× total) |
+| Total / active params | 33B / 33B (dense) | **482B / ~28B** (14.6× total) |
 | Backbone & MoE | 50 dense layers | 40 layers (36 MoE), 16 heads × 256 experts (4,096/layer), 4-stream mHC |
 | Attention & sequence | 56Q MHA, 50 steps | 64Q / 8KV GQA + learned sinks, 16 steps (227k tokens at 10 s) |
 | Encoders & codecs | Text + 3D/Audio VAE | Qwen3.5-27B + Wan2.2 ref + TurboVAE + EAR-VAE |
@@ -78,7 +78,7 @@ We integrate **Sol-Attn** on NVIDIA (CuTe) and as an opt-in path on AMD (AITER M
 
 ### Accelerating the Qwen3.5-27B multimodal encoder
 
-MAGI-2 pairs its 480B DiT with a 27B hybrid Qwen3.5 multimodal encoder (47 GatedDeltaNet + 15 full-attention layers) alongside Wan2.2 and EAR-VAE reference encoders. In interactive multi-reference workflows — tweaking a prompt or swapping one of 20 reference images — naive pipelines re-decode and re-encode every asset from scratch (4–7 s per turn). SGLang Diffusion attacks each bottleneck end-to-end:
+MAGI-2 pairs its 482B DiT with a 27B hybrid Qwen3.5 multimodal encoder (47 GatedDeltaNet + 15 full-attention layers) alongside Wan2.2 and EAR-VAE reference encoders. In interactive multi-reference workflows — tweaking a prompt or swapping one of 20 reference images — naive pipelines re-decode and re-encode every asset from scratch (4–7 s per turn). SGLang Diffusion attacks each bottleneck end-to-end:
 
 - **Per-media caching, DP vision encoding & CPU/GPU overlap:** Content-keyed reference latent caching, per-image/video Qwen3.5 ViT caching, and 4/8-GPU data-parallel vision encoding eliminate redundant media work (**2.5×–4.75×** faster cold vision encoding and **8×–31×** faster single-edit prep, bit-exact), while Stage 1 GPU VAE execution overlaps peer-rank EAR-VAE and Stage 2 CPU preprocessing.
 - **Hybrid KV + GatedDeltaNet radix prefix cache:** Caches both full-attention KV and linear-attention recurrent states at aligned per-reference boundaries with layer-streamed pageable offload (0 MiB pinned RAM, up to 4.25 GiB lower peak VRAM), accelerating 20-image prompt edits by **2.89×** and single-image swaps by **2.19×** on top of ViT caching (**4.15×** cumulative).
@@ -86,7 +86,7 @@ MAGI-2 pairs its 480B DiT with a 27B hybrid Qwen3.5 multimodal encoder (47 Gated
 
 ### Fast model load and 0.31 s decode
 
-Streaming direct-I/O loading with double-buffered pinned `preadv` and on-the-fly quantization loads 480B without a BF16 staging spike — **~42 s cold** on 4× B300 and **42 s cold / 10 s warm** on 8× MI355X, while speeding up offloaded H200 cold loads by **3.88×** after eliminating Linux THP compaction stalls. Distributed TurboVAE overlapped with fused EAR-VAE and CPU frame assembly decodes 250 frames plus stereo audio in **0.31 s**.
+Streaming direct-I/O loading with double-buffered pinned `preadv` and on-the-fly quantization loads 482B without a BF16 staging spike — **~42 s cold** on 4× B300 and **42 s cold / 10 s warm** on 8× MI355X, while speeding up offloaded H200 cold loads by **3.88×** after eliminating Linux THP compaction stalls. Distributed TurboVAE overlapped with fused EAR-VAE and CPU frame assembly decodes 250 frames plus stereo audio in **0.31 s**.
 
 ## Performance Summary
 
@@ -110,7 +110,7 @@ Warm **10-second 720p (250 frames, 16 steps) T2VA with 44.1 kHz stereo audio** o
 Beyond inference serving, SGLang Diffusion pairs with **[Miles-Diffusion](https://github.com/radixark/miles_diffusion)** to bridge high-throughput diffusion rollouts and reinforcement learning post-training workflows.
 
 - **SGLang Diffusion rollouts from day 0.** Joint video and audio rollouts via `/rollout/generate`, each stream with its own sampler (SDE, CPS or ODE) on any subset of steps, for both T2VA and Ref2VA.
-- **Expert parallelism for training.** `--expert-parallel-size` splits MAGI-2's experts across GPUs and shards the rest with FSDP, so LoRA on the full 480B model trains on a single 8-GPU node.
+- **Expert parallelism for training.** `--expert-parallel-size` splits MAGI-2's experts across GPUs and shards the rest with FSDP, so LoRA on the full 482B model trains on a single 8-GPU node.
 - **Sequence parallelism.** Ulysses up to the 8 KV heads, with all-gather context parallelism beyond, composed with expert parallelism for long packed video and audio sequences.
 - **Per-expert LoRA.** Every projection and every expert gets its own adapter, merged into the weights before they are synced, so the rollout engine needs no LoRA support of its own.
 - **DiffusionART and ART-Flash.** DiffusionART is a built-in loss (`--loss-type art`). It trains MAGI-2's video and audio streams on their own steps, rewards and guidance, and its loss and gradient match the reference kernels to `1.4e-7`. ART-Flash trains on a random subset of the denoising steps.
