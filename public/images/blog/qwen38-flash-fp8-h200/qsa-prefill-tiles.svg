@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 326" width="960" height="326" role="img" aria-labelledby="title desc">
+<title id="title">QSA prefill with 2,048 selected positions</title><desc id="desc">Both rows show the same first 128 positions. The wider tile halves the iteration count without changing the selected keys or values.</desc>
+<rect width="960" height="326" fill="#f5f8fb" rx="18"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="30" y="42" font-size="25" font-weight="700" text-anchor="start" fill="#152c49">QSA prefill   /   2,048 selected positions per query</text>
+<text x="30" y="77" font-size="19" font-weight="400" text-anchor="start" fill="#49627c">Each tile covers one loop iteration. The first 128 positions are shown.</text>
+<text x="30" y="139" font-size="23" font-weight="700" text-anchor="start" fill="#365f98">N16</text>
+<rect x="117" y="105" width="70" height="53" rx="7" fill="#365f98"/>
+<text x="152.0" y="139" font-size="21" font-weight="700" text-anchor="middle" fill="white">16</text>
+<rect x="193" y="105" width="70" height="53" rx="7" fill="#365f98"/>
+<text x="228.0" y="139" font-size="21" font-weight="700" text-anchor="middle" fill="white">16</text>
+<rect x="269" y="105" width="70" height="53" rx="7" fill="#365f98"/>
+<text x="304.0" y="139" font-size="21" font-weight="700" text-anchor="middle" fill="white">16</text>
+<rect x="345" y="105" width="70" height="53" rx="7" fill="#365f98"/>
+<text x="380.0" y="139" font-size="21" font-weight="700" text-anchor="middle" fill="white">16</text>
+<rect x="421" y="105" width="70" height="53" rx="7" fill="#365f98"/>
+<text x="456.0" y="139" font-size="21" font-weight="700" text-anchor="middle" fill="white">16</text>
+<rect x="497" y="105" width="70" height="53" rx="7" fill="#365f98"/>
+<text x="532.0" y="139" font-size="21" font-weight="700" text-anchor="middle" fill="white">16</text>
+<rect x="573" y="105" width="70" height="53" rx="7" fill="#365f98"/>
+<text x="608.0" y="139" font-size="21" font-weight="700" text-anchor="middle" fill="white">16</text>
+<rect x="649" y="105" width="70" height="53" rx="7" fill="#365f98"/>
+<text x="684.0" y="139" font-size="21" font-weight="700" text-anchor="middle" fill="white">16</text>
+<text x="756" y="139" font-size="22" font-weight="700" text-anchor="start" fill="#365f98">128 iterations</text>
+<text x="30" y="223" font-size="23" font-weight="700" text-anchor="start" fill="#007766">N32</text>
+<rect x="117" y="189" width="146" height="53" rx="7" fill="#007766"/>
+<text x="190.0" y="223" font-size="21" font-weight="700" text-anchor="middle" fill="white">32</text>
+<rect x="269" y="189" width="146" height="53" rx="7" fill="#007766"/>
+<text x="342.0" y="223" font-size="21" font-weight="700" text-anchor="middle" fill="white">32</text>
+<rect x="421" y="189" width="146" height="53" rx="7" fill="#007766"/>
+<text x="494.0" y="223" font-size="21" font-weight="700" text-anchor="middle" fill="white">32</text>
+<rect x="573" y="189" width="146" height="53" rx="7" fill="#007766"/>
+<text x="646.0" y="223" font-size="21" font-weight="700" text-anchor="middle" fill="white">32</text>
+<text x="756" y="223" font-size="22" font-weight="700" text-anchor="start" fill="#007766">64 iterations</text>
+<text x="30" y="292" font-size="20" font-weight="700" text-anchor="start" fill="#152c49">Same K/V positions</text>
+<path d="M241 285h35m-9 -8 9 8 -9 8" stroke="#49627c" stroke-width="2.5" fill="none"/>
+<text x="295" y="292" font-size="20" font-weight="700" text-anchor="start" fill="#007766">Half as many loop and online softmax updates</text>
+</g></svg>

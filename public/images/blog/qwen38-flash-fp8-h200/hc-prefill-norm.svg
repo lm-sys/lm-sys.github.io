@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 362" width="960" height="362" role="img" aria-labelledby="title desc">
+<title id="title">Hyper-connection and grouped RMSNorm</title><desc id="desc">The fused kernel updates the residual and normalizes it before writing both outputs. It preserves BF16 rounding and avoids one read of the updated residual.</desc>
+<rect width="960" height="362" fill="#f5f8fb" rx="18"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="30" y="43" font-size="25" font-weight="700" text-anchor="start" fill="#152c49">From attention to the feed-forward network</text>
+<text x="30" y="80" font-size="19" font-weight="400" text-anchor="start" fill="#49627c">Four residual streams × 2,560 BF16 elements per token</text>
+<text x="30" y="152" font-size="21" font-weight="700" text-anchor="start" fill="#365f98">Separate</text>
+<rect x="148" y="110" width="165" height="68" rx="7" fill="#e6effa"/>
+<text x="230.5" y="151" font-size="20" font-weight="700" text-anchor="middle" fill="#365f98">HC merge</text>
+<rect x="370" y="110" width="228" height="68" rx="7" fill="#ffecd7"/>
+<text x="484.0" y="151" font-size="20" font-weight="700" text-anchor="middle" fill="#90430a">Write, then reread</text>
+<rect x="655" y="110" width="267" height="68" rx="7" fill="#e6effa"/>
+<text x="788.5" y="151" font-size="20" font-weight="700" text-anchor="middle" fill="#365f98">Grouped RMSNorm</text>
+<path d="M324 144h35m-9 -8 9 8 -9 8" stroke="#49627c" stroke-width="2.5" fill="none"/>
+<path d="M609 144h35m-9 -8 9 8 -9 8" stroke="#49627c" stroke-width="2.5" fill="none"/>
+<text x="30" y="249" font-size="21" font-weight="700" text-anchor="start" fill="#007766">Fused</text>
+<rect x="148" y="207" width="450" height="68" rx="7" fill="#d9f5ed"/>
+<text x="373" y="249" font-size="21" font-weight="700" text-anchor="middle" fill="#007766">HC merge + grouped RMSNorm</text>
+<path d="M609 241h35m-9 -8 9 8 -9 8" stroke="#49627c" stroke-width="2.5" fill="none"/>
+<rect x="655" y="207" width="267" height="68" rx="7" fill="#d9f5ed"/>
+<text x="788" y="235" font-size="19" font-weight="700" text-anchor="middle" fill="#007766">Updated residual and</text>
+<text x="788" y="258" font-size="19" font-weight="700" text-anchor="middle" fill="#007766">normalized FFN input</text>
+<text x="30" y="321" font-size="20" font-weight="700" text-anchor="start" fill="#152c49">Saved per token</text>
+<path d="M205 314h35m-9 -8 9 8 -9 8" stroke="#49627c" stroke-width="2.5" fill="none"/>
+<text x="260" y="321" font-size="21" font-weight="700" text-anchor="start" fill="#007766">4 × 2,560 × 2 bytes = 20 KiB of logical reads</text>
+</g></svg>
