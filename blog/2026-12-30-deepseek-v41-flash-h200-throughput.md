@@ -387,6 +387,8 @@ The draft block length is 5 unless stated. Section 7 lists the commands and flag
 
 **Where the gain comes from.** Our MegaMoE alone adds 5–10% on Decode and 4–5% on Prefill. The indexers add the larger part here: 14–20% on Decode and 9–10% on Prefill.
 
+**Time to first token.** With one uncached request at a time, the kernels and indexers cut time to first token from 99 to 90 ms at 2K input (−9%), from 465 to 363 ms at 12.7K (−22%) and from 2.33 to 2.03 s at 75K (−13%). These are medians, averaged over one launch per build on each of the two machines.
+
 **Draft length by load.** With these prompts the model accepts almost every drafted token, so at concurrency 230 a fixed block length of 5 is faster than switching to 3. On source code, switching wins (Section 4.3).
 
 **Against FlashInfer with NCCL,** main without fused communication, Decode throughput is 57% higher at concurrency 230, and Prefill throughput 33% higher at 12.7K and 30% at 75K.
@@ -576,6 +578,8 @@ done
 ```
 
 Every point warms up with its own requests and then empties the cache, so no result comes from an earlier run. After the flush, each Prefill GPU computes the shared prefix once.
+
+For time to first token, run the Prefill loop with the points `2000:1:100 12700:1:40 75000:1:20`. Run it twice and use the second pass, because the first one still warms up the server.
 
 </details>
 
