@@ -460,7 +460,7 @@ The five changes are open as four pull requests to SGLang main:
 | [#63045](https://github.com/sgl-project/sglang/pull/63045) | Draft length by load | 4 |
 
 
-The benchmark-tool results in Section 5 were measured with these pull requests, applied together to main at commit `a856b04998`. No `SGLANG_OPT_DSV41_...` variable is set. [#63043](https://github.com/sgl-project/sglang/pull/63043) and [#63044](https://github.com/sgl-project/sglang/pull/63044) touch some of the same lines, and the merge keeps both sides. The other measurements in this article come from an earlier build of ours.
+The benchmark-tool results in Section 5 were measured with these pull requests, applied together to main at commit `a856b04998`. No `SGLANG_OPT_DSV41_...` variable is set. [#63043](https://github.com/sgl-project/sglang/pull/63043) and [#63044](https://github.com/sgl-project/sglang/pull/63044) touch some of the same lines, and the merge keeps both sides.
 
 - **What turns them on.** The expert kernels replace MegaMoE when a server runs with `--moe-a2a-backend megamoe`. `--speculative-adaptive` on the Decode worker chooses the draft length by load. The two indexers need no flag.
 - **Where the expert kernels apply.** They run on the Prefill and Decode workers of a disaggregated deployment with four GPUs per worker. All other servers keep MegaMoE.
