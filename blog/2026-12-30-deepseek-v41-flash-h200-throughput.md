@@ -1,5 +1,5 @@
 ---
-title: "High-Throughput DeepSeek-V4.1-Flash Serving on H200 with SGLang"
+title: "High-Throughput DeepSeek-V4.1-Flash Serving on H200"
 author: "Huaiyu Jiang, Ted Ming, Eva Ma, Elio Fang, Sonny Zhou (Atlas Cloud Inference Optimization Team)"
 date: "December 30, 2026"
 previewImg: /images/blog/deepseek-v41-flash-h200-throughput/cover.png
